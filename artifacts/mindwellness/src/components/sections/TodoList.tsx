@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Check, Plus, Trash2, ListTodo } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useGamification } from "@/hooks/use-gamification";
 
 interface Task {
   id: string;
@@ -15,6 +16,7 @@ interface Task {
 export function TodoList() {
   const [tasks, setTasks] = useLocalStorage<Task[]>("mw-tasks", []);
   const [newTask, setNewTask] = useState("");
+  const { award } = useGamification();
 
   const addTask = (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +26,14 @@ export function TodoList() {
   };
 
   const toggleTask = (id: string) => {
-    setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+    const next = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+    setTasks(next);
+    const toggled = next.find((t) => t.id === id);
+    if (toggled?.completed) {
+      const allDone = next.length > 0 && next.every((t) => t.completed);
+      void award("todo_task_complete", { taskId: id, eventKey: id, allTodosDone: allDone });
+      void award("daily_challenge_progress", { allTodosDone: allDone });
+    }
   };
 
   const deleteTask = (id: string) => {

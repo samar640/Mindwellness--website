@@ -1,353 +1,274 @@
-import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
-import { Heart, ArrowRight, Leaf, Brain, Sun, Sparkles, Wind, Quote as QuoteIcon, Apple, FileText, LayoutDashboard, Activity, Target, Zap } from "lucide-react";
+import {
+  ArrowRight, MessageSquare, CheckCircle2, Circle, ChevronDown, ChevronUp
+} from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { BottomDock } from "@/components/layout/BottomDock";
-import { Chatbot } from "@/components/Chatbot";
 import { Button } from "@/components/ui/button";
 
-const FEATURES = [
-  {
-    label: "Today's Plan",
-    desc: "A simple daily plan — meals, exercise, water and sleep, shaped around how you feel.",
-    icon: LayoutDashboard,
-    href: "/dashboard",
-    accent: "from-blue-500 to-blue-700",
-    soft: "from-blue-50 to-sky-50",
-    text: "text-blue-700",
-    border: "border-blue-200",
-  },
-  {
-    label: "Mood Check-In",
-    desc: "Five gentle questions for a quick personalised plan.",
-    icon: Heart,
-    href: "/wellness",
-    accent: "from-sky-400 to-blue-600",
-    soft: "from-sky-50 to-blue-50",
-    text: "text-sky-700",
-    border: "border-sky-200",
-  },
-  {
-    label: "Guided Healing",
-    desc: "CBT thought records and journaling prompts.",
-    icon: Brain,
-    href: "/healing",
-    accent: "from-violet-400 to-blue-600",
-    soft: "from-violet-50 to-blue-50",
-    text: "text-violet-700",
-    border: "border-violet-200",
-  },
+// ─── 30-DAY PLAN DATA ─────────────────────────────────────────────────────────
+
+type PlanDay = {
+  day:       number;
+  theme:     string;
+  wake:      string;
+  morning:   string;
+  meal:      string;
+  exercise:  string;
+  evening:   string;
+  sleep:     string;
+  focus:     string; // one-line mental focus for the day
+};
+
+const PLAN: PlanDay[] = [
+  // WEEK 1 — Foundation
+  { day:1,  theme:"🌱 Begin",         wake:"6:30 AM", morning:"5 min stretch + glass of water",          meal:"Oatmeal with berries & honey",         exercise:"15 min walk outdoors",              evening:"Journaling — write 3 things you want to feel",    sleep:"10:00 PM", focus:"Start small. Show up." },
+  { day:2,  theme:"💧 Hydrate",       wake:"6:30 AM", morning:"Drink 500ml water before phone",          meal:"Greek yogurt + banana + nuts",          exercise:"20 min walk",                       evening:"Read for 20 min, no screens after 9pm",           sleep:"10:00 PM", focus:"Water is the first medicine." },
+  { day:3,  theme:"🌬️ Breathe",      wake:"6:30 AM", morning:"Box breathing — 4 rounds",                meal:"Eggs + whole grain toast + orange juice",exercise:"Yoga sun salutation × 5",            evening:"5 min meditation before sleep",                   sleep:"9:45 PM",  focus:"Your breath is always with you." },
+  { day:4,  theme:"🎯 Focus",         wake:"6:15 AM", morning:"Write 3 priorities for the day",          meal:"Salmon + steamed greens + brown rice",  exercise:"30 min brisk walk",                 evening:"Review what you accomplished today",              sleep:"9:45 PM",  focus:"One thing done well beats ten done poorly." },
+  { day:5,  theme:"🌿 Nourish",       wake:"6:15 AM", morning:"Herbal tea + 10 min quiet sitting",       meal:"Avocado toast + boiled eggs",           exercise:"20 min jog",                        evening:"Cook a healthy meal from scratch",                sleep:"9:30 PM",  focus:"Feed your body like it matters." },
+  { day:6,  theme:"💪 Strength",      wake:"6:00 AM", morning:"10 push-ups + 10 squats + stretch",       meal:"Chicken + sweet potato + salad",        exercise:"30 min strength training",          evening:"Foam roll + legs up the wall pose",               sleep:"9:30 PM",  focus:"Build the body that holds your mind." },
+  { day:7,  theme:"🛌 Rest",          wake:"7:00 AM", morning:"Sleep in — no alarm guilt",               meal:"Smoothie bowl + seeds + fruit",         exercise:"20 min gentle yoga",                evening:"Bath, candle, no phone — full rest night",        sleep:"9:00 PM",  focus:"Rest is productive." },
+
+  // WEEK 2 — Build Momentum
+  { day:8,  theme:"☀️ Routine",       wake:"6:15 AM", morning:"Same morning routine — consistency counts",meal:"Porridge + flaxseeds + berries",       exercise:"25 min walk + 10 min stretch",      evening:"Plan tomorrow the night before",                  sleep:"9:45 PM",  focus:"Routine removes resistance." },
+  { day:9,  theme:"🧘 Stillness",     wake:"6:15 AM", morning:"10 min guided meditation",                meal:"Lentil soup + whole grain bread",       exercise:"30 min yoga flow",                  evening:"Write what's been worrying you — then let go",    sleep:"9:30 PM",  focus:"Stillness is not emptiness — it's clarity." },
+  { day:10, theme:"🏃 Cardio",        wake:"6:00 AM", morning:"Dynamic warm-up 5 min",                   meal:"Tuna salad + quinoa + lemon",           exercise:"30 min run",                        evening:"Stretch 10 min + gratitude list",                 sleep:"9:30 PM",  focus:"Move the body, move the mood." },
+  { day:11, theme:"📖 Learn",         wake:"6:15 AM", morning:"Read 10 pages of a good book",            meal:"Stir-fried vegetables + tofu + rice",  exercise:"20 min walk + bodyweight circuit",  evening:"Listen to a wellness podcast",                    sleep:"9:45 PM",  focus:"A mind fed well thinks well." },
+  { day:12, theme:"🌊 Flow",          wake:"6:15 AM", morning:"Cold water face wash + deep breaths",     meal:"Buddha bowl — grains, greens, protein",exercise:"35 min jog",                        evening:"Free write — no rules, just thoughts",            sleep:"9:30 PM",  focus:"Let things move through you." },
+  { day:13, theme:"🤝 Connect",       wake:"6:30 AM", morning:"Message someone you appreciate",          meal:"Home-cooked family meal",               exercise:"Walk with a friend or family",       evening:"Phone-free dinner + conversation",                sleep:"9:45 PM",  focus:"Connection is healing." },
+  { day:14, theme:"🏆 Celebrate",     wake:"7:00 AM", morning:"Reflect on 2 weeks — write progress",    meal:"Your favourite healthy meal",           exercise:"Active rest — dance, swim, play",   evening:"Do something purely joyful",                      sleep:"9:30 PM",  focus:"Two weeks in. You are doing it." },
+
+  // WEEK 3 — Deepen
+  { day:15, theme:"🔥 Intensity",     wake:"6:00 AM", morning:"5 min jump rope or jumping jacks",        meal:"Protein-rich breakfast — eggs + beans", exercise:"40 min run or HIIT",                evening:"Ice bath or cold shower",                         sleep:"9:15 PM",  focus:"Push past the comfortable." },
+  { day:16, theme:"🎨 Create",        wake:"6:15 AM", morning:"Draw, doodle, or write freely for 10 min",meal:"Colourful veggie omelette",             exercise:"30 min walk in nature",             evening:"Creative hobby — music, art, writing",            sleep:"9:30 PM",  focus:"Creativity heals what logic cannot." },
+  { day:17, theme:"⚡ Energy",        wake:"6:00 AM", morning:"No caffeine before 9am — hydrate first",  meal:"Green smoothie + whole grain wrap",     exercise:"45 min cycling or brisk walk",      evening:"Magnesium supplement + chamomile tea",            sleep:"9:15 PM",  focus:"Energy is earned, not borrowed." },
+  { day:18, theme:"🧠 Mental",        wake:"6:15 AM", morning:"Puzzles or brain exercise 10 min",        meal:"Walnuts + blueberries + oats",          exercise:"25 min jog + core workout",         evening:"Mindfulness app or breathing exercise",           sleep:"9:30 PM",  focus:"Train the mind like a muscle." },
+  { day:19, theme:"🌙 Evening Ritual",wake:"6:15 AM", morning:"Set an intention for the day out loud",   meal:"Light soup + whole grain bread",        exercise:"Yoga nidra or yin yoga 30 min",     evening:"Gratitude journal + 4-7-8 breathing",             sleep:"9:00 PM",  focus:"How you end the day shapes tomorrow." },
+  { day:20, theme:"💚 Self-Love",     wake:"6:30 AM", morning:"Positive affirmations in the mirror",     meal:"Treat yourself to a nourishing brunch", exercise:"Leisurely walk — no pace pressure", evening:"Skincare, self-care, full rest",                   sleep:"9:00 PM",  focus:"You deserve the care you give others." },
+  { day:21, theme:"🌟 Review",        wake:"6:30 AM", morning:"Review your journey journal so far",      meal:"Smoothie packed with greens + protein", exercise:"30 min swim or active yoga",        evening:"Set goals for the final 9 days",                  sleep:"9:30 PM",  focus:"Progress, not perfection." },
+
+  // WEEK 4 — Master
+  { day:22, theme:"⏰ Discipline",    wake:"5:45 AM", morning:"Early rise — prove you can do it",        meal:"High-protein breakfast — chicken + eggs",exercise:"45 min full body workout",          evening:"Prepare tomorrow's meals tonight",                sleep:"9:15 PM",  focus:"Discipline is freedom in disguise." },
+  { day:23, theme:"🌈 Gratitude",     wake:"6:00 AM", morning:"Write 10 things you are grateful for",   meal:"Rainbow salad — every colour",          exercise:"30 min run",                        evening:"Call someone and express gratitude",              sleep:"9:30 PM",  focus:"Gratitude turns what you have into enough." },
+  { day:24, theme:"🏋️ Challenge",    wake:"5:45 AM", morning:"Cold shower — full 60 seconds",           meal:"Tuna + brown rice + steamed broccoli",  exercise:"Personal best attempt — run farther",evening:"Recovery stretch 15 min",                        sleep:"9:15 PM",  focus:"Your limit is further than you think." },
+  { day:25, theme:"🌿 Detox",        wake:"6:15 AM", morning:"Warm lemon water + no sugar all day",     meal:"Clean eating — whole foods only",       exercise:"40 min walk + light yoga",          evening:"Digital detox after 7pm",                         sleep:"9:00 PM",  focus:"Clear the noise to hear yourself." },
+  { day:26, theme:"💫 Vision",        wake:"6:15 AM", morning:"Visualise your ideal day for 5 min",     meal:"Brain food — salmon, greens, berries",  exercise:"35 min jog",                        evening:"Create a vision board or write your future self", sleep:"9:15 PM",  focus:"See it before you live it." },
+  { day:27, theme:"🤲 Give",          wake:"6:30 AM", morning:"Do one kind thing before 9am",            meal:"Cook and share food with someone",      exercise:"Walk with someone who needs company",evening:"Volunteer or help a neighbour",                  sleep:"9:30 PM",  focus:"Giving is the fastest way to feel good." },
+  { day:28, theme:"🧘 Integration",   wake:"6:15 AM", morning:"Meditate 15 min — longest yet",           meal:"Balanced plate — protein, carb, fat, greens",exercise:"Yoga flow 40 min",             evening:"Write everything you've learned this month",      sleep:"9:00 PM",  focus:"Let it all come together." },
+  { day:29, theme:"🎯 Final Push",    wake:"5:45 AM", morning:"Your hardest workout of the month",       meal:"High-energy meal — your best fuel",     exercise:"45 min run or full-body HIIT",      evening:"Reflect on who you were on Day 1",                sleep:"9:00 PM",  focus:"The finish line is tomorrow." },
+  { day:30, theme:"🏅 Complete",      wake:"6:00 AM", morning:"Sunrise watch — just be present",         meal:"Celebratory healthy feast",             exercise:"Joyful movement — whatever you love",evening:"Write a letter to your future self",             sleep:"9:30 PM",  focus:"You did it. Now make it your lifestyle." },
 ];
 
-const JOURNEY_STEPS = [
-  { icon: Heart, label: "Mood" },
-  { icon: Wind, label: "Breathe" },
-  { icon: QuoteIcon, label: "Inspire" },
-  { icon: Apple, label: "Nourish" },
-  { icon: FileText, label: "Reflect" },
-];
+const WEEK_LABELS = ["Week 1 — Foundation", "Week 2 — Build Momentum", "Week 3 — Deepen", "Week 4 — Master"];
 
-const TRANSFORMATION_PHASES = [
-  {
-    title: "The Awakening",
-    phase: "Days 1-7",
-    content: "Light walking and mobility.",
-    goal: "Resetting your sleep and energy.",
-    icon: Activity,
-    tint: "from-teal-400 to-cyan-600",
-    bg: "from-teal-50 to-cyan-50",
-    border: "border-teal-200",
-  },
-  {
-    title: "The Build",
-    phase: "Days 8-21",
-    content: "Bodyweight squats and core stability.",
-    goal: "Improving posture and strength.",
-    icon: Target,
-    tint: "from-teal-400 to-cyan-600",
-    bg: "from-teal-50 to-cyan-50",
-    border: "border-teal-200",
-  },
-  {
-    title: "The Peak",
-    phase: "Days 22-30",
-    content: "Consistent 30-minute activity.",
-    goal: "Visible metabolic and mood transformation.",
-    icon: Zap,
-    tint: "from-cyan-400 to-blue-600",
-    bg: "from-cyan-50 to-blue-50",
-    border: "border-cyan-200",
-  },
-];
+// ─── COMPONENT ────────────────────────────────────────────────────────────────
 
 export default function Home() {
-  const [, navigate] = useLocation();
+  const [, navigate]    = useLocation();
+  const [expandedWeek,  setExpandedWeek]  = useState<number | null>(0);
+  const [completedDays, setCompletedDays] = useState<number[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("mw_plan_completed") || "[]");
+    } catch { return []; }
+  });
+
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  const toggleDay = (day: number) => {
+    const updated = completedDays.includes(day)
+      ? completedDays.filter((d) => d !== day)
+      : [...completedDays, day];
+    setCompletedDays(updated);
+    localStorage.setItem("mw_plan_completed", JSON.stringify(updated));
+  };
+
+  const weekDays = (weekIndex: number) =>
+    PLAN.slice(weekIndex * 7, weekIndex * 7 + 7);
 
   return (
-    <main className="min-h-screen bg-background flex flex-col pb-52">
+    <main className="min-h-screen bg-background flex flex-col pb-52 relative">
       <Navbar />
 
-      {/* Hero */}
-      <section className="relative pt-32 pb-10 overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-[10%] -right-[10%] w-[50%] h-[50%] rounded-full bg-primary/5 blur-[120px]" />
-          <div className="absolute top-[20%] -left-[10%] w-[40%] h-[40%] rounded-full bg-accent/10 blur-[100px]" />
-          <div className="absolute -bottom-[20%] left-[20%] w-[60%] h-[60%] rounded-full bg-secondary/30 blur-[120px]" />
-        </div>
-
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }}
-          >
-            <span className="inline-flex items-center gap-1.5 py-1.5 px-4 rounded-full bg-white border border-border text-xs font-medium text-primary mb-5 shadow-sm">
-              <Leaf className="w-3.5 h-3.5" /> Your sanctuary for daily peace
-            </span>
-            <h1 className="text-4xl md:text-6xl font-display font-medium text-balance mb-4 leading-[1.1] text-foreground">
-              Cultivate a tranquil mind<br className="hidden md:block" /> in a noisy world.
+      {/* ── Hero ───────────────────────────────────────────────────────────── */}
+      <section className="relative pt-32 pb-10">
+        <div className="max-w-5xl mx-auto px-4 text-center">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <h1 className="text-4xl md:text-6xl font-display font-medium mb-4">
+              Cultivate a tranquil mind.
             </h1>
-            <p className="text-base md:text-lg text-muted-foreground mb-7 max-w-2xl mx-auto text-balance leading-relaxed">
-              Track your mood, breathe through the storm, journal what's heavy, and find gentle words when the day feels too loud — built for the days you don't have it all together.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Button
-                size="lg"
-                onClick={() => navigate("/journey")}
-                className="w-full sm:w-auto text-base h-12 px-7 shadow-lg shadow-primary/20 gap-2"
-              >
-                <span className="flex items-center gap-2">
-                  <img
-                    src="https://images.unsplash.com/photo-1549480017-d76466a4b7e8?auto=format&fit=crop&w=96&h=96&q=60"
-                    alt="Wild tiger"
-                    className="w-6 h-6 rounded-full object-cover ring-2 ring-white/70"
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                  <Sun className="w-4 h-4" /> Begin Today's Journey
-                </span>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={() => navigate("/wellness")}
-                className="w-full sm:w-auto text-base h-12 px-7 bg-white/60 backdrop-blur-sm"
-              >
-                Quick Mood Check
+            <div className="flex gap-3 justify-center">
+              <Button size="lg" onClick={() => navigate("/journey")}>
+                Begin Journey <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* DAILY JOURNEY featured banner */}
-      <section className="pt-4 pb-2 relative z-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.button
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-            whileHover={{ y: -4 }}
-            whileTap={{ scale: 0.99 }}
-            onClick={() => navigate("/journey")}
-            className="group relative w-full text-left rounded-3xl overflow-hidden shadow-2xl shadow-blue-500/15 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700 text-white p-7 md:p-10"
-          >
-            <div className="absolute -top-12 -right-12 w-64 h-64 rounded-full bg-white/10 blur-3xl" />
-            <div className="absolute -bottom-16 -left-12 w-72 h-72 rounded-full bg-indigo-400/20 blur-3xl" />
+      {/* ── 30-Day Wellness Plan ───────────────────────────────────────────── */}
+      <section className="py-16 bg-white">
+        <div className="max-w-4xl mx-auto px-4">
 
-            <div className="relative grid md:grid-cols-[1fr_auto] gap-6 items-center">
-              <div>
-                <span className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-white/15 text-xs font-semibold text-blue-100 mb-3 backdrop-blur-sm">
-                  <Sparkles className="w-3 h-3" /> The heart of MindWellness
-                </span>
-                <h3 className="text-2xl md:text-4xl font-display font-medium leading-tight mb-3">
-                  Today's Journey
-                </h3>
-                <p className="text-blue-100/90 text-sm md:text-base leading-relaxed mb-5 max-w-xl">
-                  One gentle ritual that ties everything together — a mood check, a quiet breath, a line worth holding, a nourishing idea, and a small reflection. Five minutes, all in one place.
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5 mb-5">
-                  {JOURNEY_STEPS.map((s, i) => {
-                    const Icon = s.icon;
-                    return (
-                      <span key={i} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium text-white">
-                        <Icon className="w-3 h-3" /> {s.label}
-                      </span>
-                    );
-                  })}
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white group-hover:gap-3 transition-all">
-                  Begin today
-                  <ArrowRight className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="hidden md:flex flex-shrink-0 w-32 h-32 rounded-3xl bg-white/15 backdrop-blur-sm items-center justify-center border border-white/20">
-                <Sun className="w-16 h-16 text-white" strokeWidth={1.6} />
-              </div>
-            </div>
-          </motion.button>
-        </div>
-      </section>
-
-      {/* Supporting feature cards */}
-      <section className="py-8 md:py-12 relative z-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-8"
-          >
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary mb-2">Or dive into one tool</p>
-            <h2 className="text-2xl md:text-3xl font-display font-medium text-foreground">
-              Pick what you need today
+          {/* Header */}
+          <div className="text-center mb-12">
+            <span className="inline-block bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-4">
+              Proven Wellness Protocol
+            </span>
+            <h2 className="text-4xl font-bold text-slate-800 mb-3">
+              Your 30-Day Reliable Plan
             </h2>
-            <p className="text-sm text-muted-foreground mt-2">
-              Breathing, diet, to-do and Lumi are always in the dock below.
+            <p className="text-slate-500 text-lg max-w-xl mx-auto">
+              A complete daily blueprint — wake-up, meals, exercise, evening routine and a mental focus.
+              Built for real people, not perfect ones.
             </p>
-          </motion.div>
+            {/* Progress bar */}
+            <div className="mt-6 max-w-sm mx-auto">
+              <div className="flex justify-between text-sm text-slate-500 mb-1">
+                <span>{completedDays.length} days completed</span>
+                <span>30 days total</span>
+              </div>
+              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <motion.div
+                  className="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full"
+                  animate={{ width: `${(completedDays.length / 30) * 100}%` }}
+                  transition={{ duration: 0.5 }}
+                />
+              </div>
+            </div>
+          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-            {FEATURES.map((feature, i) => {
-              const Icon = feature.icon;
+          {/* Weeks */}
+          <div className="space-y-4">
+            {WEEK_LABELS.map((label, weekIndex) => {
+              const isOpen = expandedWeek === weekIndex;
+              const days   = weekDays(weekIndex);
+              const doneInWeek = days.filter((d) => completedDays.includes(d.day)).length;
+
               return (
-                <motion.button
-                  key={feature.label}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.08, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-                  whileHover={{ y: -6 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => navigate(feature.href)}
-                  className={`group relative text-left bg-gradient-to-br ${feature.soft} ${feature.border} border rounded-3xl p-6 md:p-7 overflow-hidden transition-shadow hover:shadow-xl`}
-                >
-                  {/* Decorative glow */}
-                  <div className={`absolute -top-10 -right-10 w-40 h-40 rounded-full bg-gradient-to-br ${feature.accent} opacity-10 blur-3xl group-hover:opacity-20 transition-opacity`} />
+                <div key={weekIndex} className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
 
-                  <div className="relative">
-                    {/* Icon tile */}
-                    <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${feature.accent} flex items-center justify-center shadow-lg mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}>
-                      <Icon className="w-7 h-7 text-white" strokeWidth={2.2} />
+                  {/* Week header — click to expand */}
+                  <button
+                    onClick={() => setExpandedWeek(isOpen ? null : weekIndex)}
+                    className="w-full flex items-center justify-between px-6 py-4 bg-slate-50 hover:bg-slate-100 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg font-bold text-slate-800">{label}</span>
+                      <span className="text-xs bg-emerald-100 text-emerald-700 font-semibold px-2.5 py-0.5 rounded-full">
+                        {doneInWeek}/7 done
+                      </span>
                     </div>
+                    {isOpen
+                      ? <ChevronUp className="w-5 h-5 text-slate-400" />
+                      : <ChevronDown className="w-5 h-5 text-slate-400" />
+                    }
+                  </button>
 
-                    <h3 className="text-xl md:text-2xl font-display font-semibold text-foreground mb-2">
-                      {feature.label}
-                    </h3>
-                    <p className="text-sm md:text-base text-muted-foreground leading-relaxed mb-5">
-                      {feature.desc}
-                    </p>
+                  {/* Days */}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: "easeInOut" }}
+                        className="overflow-hidden"
+                      >
+                        <div className="divide-y divide-slate-100">
+                          {days.map((d) => {
+                            const done = completedDays.includes(d.day);
+                            return (
+                              <div
+                                key={d.day}
+                                className={`px-6 py-5 transition-colors ${done ? "bg-emerald-50/60" : "bg-white hover:bg-slate-50"}`}
+                              >
+                                {/* Day header */}
+                                <div className="flex items-start justify-between gap-4 mb-4">
+                                  <div className="flex items-center gap-3">
+                                    <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">
+                                      {d.day}
+                                    </span>
+                                    <div>
+                                      <p className="font-bold text-slate-800 text-base">{d.theme}</p>
+                                      <p className="text-xs text-slate-400 italic mt-0.5">"{d.focus}"</p>
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={() => toggleDay(d.day)}
+                                    className="flex-shrink-0 mt-1"
+                                    title={done ? "Mark incomplete" : "Mark complete"}
+                                  >
+                                    {done
+                                      ? <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                                      : <Circle className="w-6 h-6 text-slate-300 hover:text-emerald-400 transition-colors" />
+                                    }
+                                  </button>
+                                </div>
 
-                    <div className={`inline-flex items-center gap-1.5 text-sm font-semibold ${feature.text} group-hover:gap-2.5 transition-all`}>
-                      Open
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  </div>
-                </motion.button>
+                                {/* Day schedule grid */}
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                  {[
+                                    { emoji: "⏰", label: "Wake up",  value: d.wake      },
+                                    { emoji: "🌅", label: "Morning",  value: d.morning   },
+                                    { emoji: "🥗", label: "Meal",     value: d.meal      },
+                                    { emoji: "🏃", label: "Exercise", value: d.exercise  },
+                                    { emoji: "🌙", label: "Evening",  value: d.evening   },
+                                    { emoji: "😴", label: "Sleep",    value: d.sleep     },
+                                  ].map((item) => (
+                                    <div key={item.label} className="bg-slate-50 rounded-xl p-3">
+                                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                                        {item.emoji} {item.label}
+                                      </p>
+                                      <p className="text-xs text-slate-700 leading-snug font-medium">
+                                        {item.value}
+                                      </p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               );
             })}
           </div>
 
-          {/* Subtle hint about dock */}
-          <motion.p
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.4 }}
-            className="text-center text-xs text-muted-foreground mt-10"
-          >
-            Tap any icon in the dock below to explore Breathe, To-Do, and chat with Lumi.
-          </motion.p>
-        </div>
-      </section>
-
-      {/* Exercise and transformation section */}
-      <section className="pb-8 md:pb-12 relative z-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-8"
-          >
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary mb-2">Exercise & Transformation</p>
-            <h2 className="text-2xl md:text-3xl font-display font-medium text-foreground">
-              Your 30-day movement journey
-            </h2>
-            <p className="text-sm text-muted-foreground mt-2 max-w-2xl mx-auto">
-              A structured three-phase plan designed to improve mobility, posture, and daily energy with consistent progression.
+          {/* Bottom CTA */}
+          <div className="mt-10 text-center">
+            <p className="text-slate-400 text-sm mb-4">
+              Track each day by tapping the circle. Your progress saves automatically.
             </p>
-          </motion.div>
-
-          <div className="relative">
-            <div className="hidden md:block absolute left-0 right-0 top-7 h-[2px] bg-gradient-to-r from-sky-200 via-teal-200 to-cyan-200" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {TRANSFORMATION_PHASES.map((phase, i) => {
-                const Icon = phase.icon;
-                return (
-                  <motion.button
-                    key={phase.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08, duration: 0.45 }}
-                    whileHover={{ y: -5 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => navigate("/reset-plan")}
-                    className={`group relative rounded-3xl border ${phase.border} bg-gradient-to-br ${phase.bg} p-6 shadow-lg transition-all duration-300 hover:shadow-xl hover:border-teal-300 cursor-pointer text-left`}
-                  >
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${phase.tint} flex items-center justify-center shadow-md transition-transform duration-300 group-hover:scale-105`}>
-                        <Icon className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="w-2 h-2 rounded-full bg-primary/60 md:hidden" />
-                    </div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-primary mb-1">{phase.phase}</p>
-                    <h3 className="text-lg font-display font-semibold text-foreground mb-3">{phase.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed mb-2">
-                      <span className="font-semibold text-foreground">Content:</span> {phase.content}
-                    </p>
-                    <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                      <span className="font-semibold text-foreground">Goal:</span> {phase.goal}
-                    </p>
-                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:gap-2.5 transition-all">
-                      View Full Plan
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  </motion.button>
-                );
-              })}
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.15, duration: 0.4 }}
-              className="mt-8 rounded-2xl border border-sky-100 bg-white/80 p-4 shadow-md"
+            <Button
+              size="lg"
+              onClick={() => navigate("/journey")}
+              className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-8"
             >
-              <div className="flex items-center justify-between text-xs font-medium text-slate-600 mb-2">
-                <span>Day 1</span>
-                <span className="text-primary font-semibold">30-Day Progress Path</span>
-                <span>Day 30</span>
-              </div>
-              <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full w-full bg-gradient-to-r from-sky-400 via-teal-400 to-cyan-500" />
-              </div>
-              <div className="grid grid-cols-3 text-[11px] text-slate-500 mt-2">
-                <span className="text-left">Awakening</span>
-                <span className="text-center">Build</span>
-                <span className="text-right">Transformation</span>
-              </div>
-            </motion.div>
+              Start Day 1 Now <ArrowRight className="ml-2 w-4 h-4" />
+            </Button>
           </div>
         </div>
       </section>
 
       <BottomDock />
-      <Chatbot />
+
+      {/* ── Chat entry ─────────────────────────────────────────────────────── */}
+      <div className="fixed bottom-24 right-6 z-[60]">
+        <Button
+          size="icon"
+          onClick={() => navigate("/chat")}
+          className="w-14 h-14 rounded-full shadow-xl"
+          aria-label="Open chat with Lumi"
+        >
+          <MessageSquare />
+        </Button>
+      </div>
     </main>
   );
 }

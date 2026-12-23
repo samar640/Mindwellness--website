@@ -1,0 +1,151 @@
+{
+  "sessionId": "1msRYTlLN4UGVy0kHg-y2QM26ZB-_Di6",
+  "messages": [
+    {
+      "id": "user_1778066046745",
+      "role": "user",
+      "content": "Tell me a story-based insight",
+      "timestamp": "2026-05-06T11:14:06.745Z"
+    },
+    {
+      "id": "assistant_1778066046775",
+      "role": "assistant",
+      "content": "*Lumi • detailed tone • We’ll stay clear and steady.*\nStructured steps with clear checkpoints.\n\nSupport plan:\nLet's slow this down and make it workable.\nLikely drivers: general_support.\nBehavior layer (Podcast): narrative depth, wider context, and reflective storytelling.\nTry this now:\n1) Check sleep, food, movement before major conclusions.\n2) Start with one clear, low-friction next step.\n3) Choose one hard thing and one kind thing to do today.\nThought: \"A journey of a thousand miles begins with a single step.\" — Lao Tzu\nStart simple and stay consistent.\n\n---\n**Related insight:** Worth is not earned by productivity or mood. When worthlessness thoughts appear, label them as mental events, not verdicts. One micro-act of self-care (shower, text to someone safe, stepping outside) argues against the story more than debate does.\n*(Self-compassion framing · on-device knowledge)*",
+      "timestamp": "2026-05-06T11:14:06.775Z",
+      "emotionalStates": [
+        "general_support"
+      ],
+      "rootProblems": [
+        "general_support"
+      ]
+    },
+    {
+      "id": "user_1778066085526",
+      "role": "user",
+      "content": "who are you",
+      "timestamp": "2026-05-06T11:14:45.526Z"
+    },
+    {
+      "id": "assistant_1778066085527",
+      "role": "assistant",
+      "content": "I am Lumi — your emotionally intelligent mentor-companion for difficult emotions and practical life decisions.\n\nI reason through your message in layers: emotion, root causes, repeated patterns, and practical decision strategy.\n\nI can dynamically synthesize replies with local intelligence and optional GPT/Gemini modules when configured.\n\nShare what feels heavy right now, and I will respond with depth and clear action.",
+      "timestamp": "2026-05-06T11:14:45.527Z",
+      "emotionalStates": [
+        "general_support"
+      ],
+      "rootProblems": [
+        "trust_building"
+      ]
+    },
+    {
+      "id": "user_1778066110028",
+      "role": "user",
+      "content": "ask a question from me",
+      "timestamp": "2026-05-06T11:15:10.028Z"
+    },
+    {
+      "id": "assistant_1778066110040",
+      "role": "assistant",
+      "content": "*Lumi • direct tone • We’ll stay clear and steady.*\nGrounded, concise framing.\n\nStraight support:\nLet's slow this down and make it workable.\nI notice this repeating pattern: general_support. We should interrupt it this time.\nBehavior layer (Interview): precise language, performance framing, correction-first coaching.\nTry this now:\n1) Check sleep, food, movement before major conclusions.\n2) Start with one clear, low-friction next step.\n3) Choose one hard thing and one kind thing to do today.\nThought: \"A journey of a thousand miles begins with a single step.\" — Lao Tzu\nOne small honest step is enough for now.\n\n---\n**Related insight:** Hopelessness often shrinks time horizons. Shrink the horizon on purpose: pick one 10-minute task that reduces friction (wash one dish, text someone safe, open blinds). Momentum builds from reversible actions, not big promises.\n*(Behavioral activation primer · on-device knowledge)*",
+      "timestamp": "2026-05-06T11:15:10.040Z",
+      "emotionalStates": [
+        "general_support"
+      ],
+      "rootProblems": [
+        "general_support"
+      ]
+    },
+    {
+      "id": "user_1778066130103",
+      "role": "user",
+      "content": "Run a mock interview with me",
+      "timestamp": "2026-05-06T11:15:30.103Z"
+    },
+    {
+      "id": "assistant_1778066130106",
+      "role": "assistant",
+      "content": "*Lumi • direct tone • We’ll stay clear and steady.*\nGrounded, concise framing.\n\nStraight support:\nI hear you, and we can make this practical.\nI notice this repeating pattern: general_support. We should interrupt it this time.\nBehavior layer (Interview): precise language, performance framing, correction-first coaching.\nTry this now:\n1) Check sleep, food, movement before major conclusions.\n2) Start with one clear, low-friction next step.\n3) Choose one hard thing and one kind thing to do today.\nThought: \"A journey of a thousand miles begins with a single step.\" — Lao Tzu\nOne small honest step is enough for now.",
+      "timestamp": "2026-05-06T11:15:30.106Z",
+      "emotionalStates": [
+        "general_support"
+      ],
+      "rootProblems": [
+        "general_support"
+      ]
+    }
+  ],
+  "emotionalPatterns": {
+    "dominantEmotions": [
+      "general_support"
+    ],
+    "recurringStruggles": [
+      "general_support"
+    ],
+    "repeatedPatterns": [
+      "general_support"
+    ],
+    "emotionalLoops": [
+      "general_support"
+    ],
+    "lastEmotionalState": "general_support"
+  },
+  "behaviorMemory": {
+    "triggerKeywords": {
+      "tell": 1,
+      "story-based": 1,
+      "insight": 1,
+      "question": 1,
+      "from": 1,
+      "mock": 1,
+      "interview": 1,
+      "with": 1
+    },
+    "adviceTried": {},
+    "adviceFailed": [],
+    "recentAdviceIds": [],
+    "repeatedConcernCount": {
+      "general_support": 3
+    },
+    "domainConfidence": {
+      "sadness": 0,
+      "loneliness": 0,
+      "heartbreak": 0,
+      "anxiety": 0,
+      "overthinking": 0,
+      "self_doubt": 0,
+      "financial_stress": 0,
+      "career_confusion": 0,
+      "new_job_stress": 0,
+      "business_confusion": 0,
+      "sleep_issues": 0,
+      "discipline_issues": 0,
+      "burnout": 0,
+      "general_support": 3,
+      "physical_wellbeing": 0,
+      "existential_distress": 0,
+      "hopelessness_state": 0
+    },
+    "providerQuality": {
+      "local": 1.5999999999999999,
+      "gpt": 1,
+      "gemini": 1
+    }
+  },
+  "userProfile": {
+    "preferences": {
+      "communicationStyle": "direct",
+      "focusAreas": []
+    },
+    "goals": {
+      "shortTerm": [],
+      "longTerm": []
+    }
+  },
+  "conversationStats": {
+    "totalMessages": 4,
+    "commonTopics": {
+      "general_support": 4
+    },
+    "lastInteraction": "2026-05-06T11:15:30.106Z"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "sessionId": "KpJwSqeX9-3PqsDItYFAXHjUuyWTVWI9",
+  "messages": [
+    {
+      "id": "user_1777954466379",
+      "role": "user",
+      "content": "Help me separate anxiety from illness",
+      "timestamp": "2026-05-05T04:14:26.379Z"
+    },
+    {
+      "id": "assistant_1777954466381",
+      "role": "assistant",
+      "content": "*Lumi • detailed tone • We’ll stay clear and steady.*\nStructured steps with clear checkpoints.\n\nSupport plan:\nI hear you, and we can make this practical.\nLikely drivers: general_support.\nTry this now:\n1) Choose one hard thing and one kind thing to do today.\n2) Start with one clear, low-friction next step.\n3) Check sleep, food, movement before major conclusions.\nThought: \"A journey of a thousand miles begins with a single step.\" — Lao Tzu\nOne small honest step is enough for now.\n\n---\n**Related insight:** Name 5 things you see, 4 you feel, 3 you hear, 2 you smell, 1 you taste. This anchors attention to the present when the mind races or emotions spike.\n*(Grounding skill · on-device knowledge)*",
+      "timestamp": "2026-05-05T04:14:26.381Z",
+      "emotionalStates": [
+        "general_support"
+      ],
+      "rootProblems": [
+        "general_support"
+      ]
+    }
+  ],
+  "emotionalPatterns": {
+    "dominantEmotions": [
+      "general_support"
+    ],
+    "recurringStruggles": [
+      "general_support"
+    ],
+    "repeatedPatterns": [],
+    "emotionalLoops": [],
+    "lastEmotionalState": "general_support"
+  },
+  "behaviorMemory": {
+    "triggerKeywords": {
+      "help": 1,
+      "separate": 1,
+      "anxiety": 1,
+      "from": 1,
+      "illness": 1
+    },
+    "adviceTried": {},
+    "adviceFailed": [],
+    "recentAdviceIds": [],
+    "repeatedConcernCount": {
+      "general_support": 1
+    },
+    "domainConfidence": {
+      "sadness": 0,
+      "loneliness": 0,
+      "heartbreak": 0,
+      "anxiety": 0,
+      "overthinking": 0,
+      "self_doubt": 0,
+      "financial_stress": 0,
+      "career_confusion": 0,
+      "new_job_stress": 0,
+      "business_confusion": 0,
+      "sleep_issues": 0,
+      "discipline_issues": 0,
+      "burnout": 0,
+      "general_support": 1,
+      "physical_wellbeing": 0,
+      "existential_distress": 0,
+      "hopelessness_state": 0
+    },
+    "providerQuality": {
+      "local": 1.2,
+      "gpt": 1,
+      "gemini": 1
+    }
+  },
+  "userProfile": {
+    "preferences": {
+      "communicationStyle": "detailed",
+      "focusAreas": []
+    },
+    "goals": {
+      "shortTerm": [],
+      "longTerm": []
+    }
+  },
+  "conversationStats": {
+    "totalMessages": 1,
+    "commonTopics": {
+      "general_support": 1
+    },
+    "lastInteraction": "2026-05-05T04:14:26.381Z"
+  }
+}

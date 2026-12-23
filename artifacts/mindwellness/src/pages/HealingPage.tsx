@@ -7,12 +7,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { upsertAlert } from "@/lib/alerts";
 
 const CBT_KEY = "mw_thought_records";
 const JOURNAL_KEY = "mw_journal_entries";
 
-// ---- CBT thought record ----
-type Record = {
+// ---- Types ----
+type RecordEntry = {
   id: number;
   date: string;
   situation: string;
@@ -25,16 +26,30 @@ type Record = {
   intensityAfter: number;
 };
 
+type JournalEntry = { 
+  id: number; 
+  date: string; 
+  prompt: string; 
+  body: string 
+};
+
+type PsychInsight = {
+  psychologist: string;
+  thought: string;
+  guidance: string;
+  tags: string[];
+};
+
+// ---- Constants ----
 const STEPS = [
-  { key: "situation",       title: "What happened?",        hint: "Describe the situation simply, like you're telling a friend. Stick to facts, not feelings yet.", placeholder: "e.g. My boss didn't reply to my email all day…" },
-  { key: "emotion",         title: "What did you feel?",   hint: "Name the emotion and rate how strong it was, from 1 (mild) to 10 (overwhelming).", placeholder: "e.g. Anxious, rejected" },
-  { key: "thought",         title: "The automatic thought", hint: "What did your mind tell you in that moment? The first sentence that popped up — uncensored.", placeholder: "e.g. He must be angry with me. I'm going to lose my job." },
-  { key: "evidenceFor",     title: "Evidence FOR the thought", hint: "What real, concrete evidence supports this thought? Be specific.", placeholder: "e.g. He usually replies within an hour. He seemed cold this morning." },
-  { key: "evidenceAgainst", title: "Evidence AGAINST it",   hint: "What evidence contradicts the thought? Other reasonable explanations?", placeholder: "e.g. He's in back-to-back meetings today. Last week he praised my work. Silence ≠ anger." },
-  { key: "balanced",        title: "A more balanced thought", hint: "If a wise friend looked at all the evidence, what would they say to you? Aim for true, not just positive.", placeholder: "e.g. He's probably busy. One slow reply doesn't mean I'm in trouble. I'll wait until tomorrow before assuming the worst." },
+  { key: "situation", title: "What happened?", hint: "Describe the situation simply, like you're telling a friend. Stick to facts, not feelings yet.", placeholder: "e.g. My boss didn't reply to my email all day…" },
+  { key: "emotion", title: "What did you feel?", hint: "Name the emotion and rate how strong it was, from 1 (mild) to 10 (overwhelming).", placeholder: "e.g. Anxious, rejected" },
+  { key: "thought", title: "The automatic thought", hint: "What did your mind tell you in that moment? The first sentence that popped up — uncensored.", placeholder: "e.g. He must be angry with me. I'm going to lose my job." },
+  { key: "evidenceFor", title: "Evidence FOR the thought", hint: "What real, concrete evidence supports this thought? Be specific.", placeholder: "e.g. He usually replies within an hour. He seemed cold this morning." },
+  { key: "evidenceAgainst", title: "Evidence AGAINST it", hint: "What evidence contradicts the thought? Other reasonable explanations?", placeholder: "e.g. He's in back-to-back meetings today. Last week he praised my work. Silence ≠ anger." },
+  { key: "balanced", title: "A more balanced thought", hint: "If a wise friend looked at all the evidence, what would they say to you? Aim for true, not just positive.", placeholder: "e.g. He's probably busy. One slow reply doesn't mean I'm in trouble. I'll wait until tomorrow before assuming the worst." },
 ] as const;
 
-// ---- Journaling prompts ----
 const PROMPTS = [
   "Name three small things that went well today, no matter how tiny.",
   "What's one worry on your mind right now? Write it out fully — sometimes naming it shrinks it.",
@@ -58,86 +73,29 @@ const PROMPTS = [
   "What's a story you keep telling yourself that might not be entirely true?",
 ];
 
-type JournalEntry = { id: number; date: string; prompt: string; body: string };
+const PSYCHOLOGIST_INSIGHTS: PsychInsight[] = [
+  { psychologist: "Aaron Beck", thought: "Thoughts are powerful, but they are not always facts.", guidance: "When your mind predicts the worst, pause and ask: what objective evidence supports this?", tags: ["anxious", "worry", "catastrophe", "panic", "overthinking", "future"] },
+  { psychologist: "Albert Ellis", thought: "Events hurt less than the meanings we attach to them.", guidance: "Replace rigid beliefs ('must', 'should', 'always') with flexible and compassionate language.", tags: ["should", "must", "always", "failure", "perfect", "judgment"] },
+  { psychologist: "David Burns", thought: "Name the distortion, and it loses some of its grip.", guidance: "Watch for all-or-nothing thinking, mind-reading, and emotional reasoning in your record.", tags: ["all or nothing", "never", "always", "mind reading", "distortion", "worthless"] },
+  { psychologist: "Marsha Linehan", thought: "Two things can be true: this is painful, and you can still move forward.", guidance: "Practice radical acceptance first, then choose one effective next step for today.", tags: ["overwhelmed", "intense", "angry", "hurt", "rejected", "alone"] },
+  { psychologist: "Carl Rogers", thought: "Healing begins when you meet yourself with honesty and kindness.", guidance: "Speak to yourself as you would speak to someone you deeply care about.", tags: ["shame", "guilt", "not enough", "self", "critic", "unlovable"] },
+  { psychologist: "Viktor Frankl", thought: "Even in difficulty, you still get to choose your response.", guidance: "Find one meaningful action today that reflects your values, not your fear.", tags: ["meaning", "stuck", "purpose", "hopeless", "empty", "direction"] },
+];
 
+// ---- Helpers ----
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
-const loadCbt = (): Record[] => {
+const loadCbt = (): RecordEntry[] => {
   try { return JSON.parse(localStorage.getItem(CBT_KEY) || "[]"); } catch { return []; }
 };
-const saveCbt = (r: Record[]) => { try { localStorage.setItem(CBT_KEY, JSON.stringify(r)); } catch {} };
+const saveCbt = (r: RecordEntry[]) => { try { localStorage.setItem(CBT_KEY, JSON.stringify(r)); } catch {} };
+
 const loadJournal = (): JournalEntry[] => {
   try { return JSON.parse(localStorage.getItem(JOURNAL_KEY) || "[]"); } catch { return []; }
 };
 const saveJournal = (j: JournalEntry[]) => { try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(j)); } catch {} };
 
-type PsychInsight = {
-  psychologist: string;
-  thought: string;
-  guidance: string;
-  tags: string[];
-};
-
-const PSYCHOLOGIST_INSIGHTS: PsychInsight[] = [
-  {
-    psychologist: "Aaron Beck",
-    thought: "Thoughts are powerful, but they are not always facts.",
-    guidance: "When your mind predicts the worst, pause and ask: what objective evidence supports this?",
-    tags: ["anxious", "worry", "catastrophe", "panic", "overthinking", "future"],
-  },
-  {
-    psychologist: "Albert Ellis",
-    thought: "Events hurt less than the meanings we attach to them.",
-    guidance: "Replace rigid beliefs ('must', 'should', 'always') with flexible and compassionate language.",
-    tags: ["should", "must", "always", "failure", "perfect", "judgment"],
-  },
-  {
-    psychologist: "David Burns",
-    thought: "Name the distortion, and it loses some of its grip.",
-    guidance: "Watch for all-or-nothing thinking, mind-reading, and emotional reasoning in your record.",
-    tags: ["all or nothing", "never", "always", "mind reading", "distortion", "worthless"],
-  },
-  {
-    psychologist: "Marsha Linehan",
-    thought: "Two things can be true: this is painful, and you can still move forward.",
-    guidance: "Practice radical acceptance first, then choose one effective next step for today.",
-    tags: ["overwhelmed", "intense", "angry", "hurt", "rejected", "alone"],
-  },
-  {
-    psychologist: "Carl Rogers",
-    thought: "Healing begins when you meet yourself with honesty and kindness.",
-    guidance: "Speak to yourself as you would speak to someone you deeply care about.",
-    tags: ["shame", "guilt", "not enough", "self", "critic", "unlovable"],
-  },
-  {
-    psychologist: "Viktor Frankl",
-    thought: "Even in difficulty, you still get to choose your response.",
-    guidance: "Find one meaningful action today that reflects your values, not your fear.",
-    tags: ["meaning", "stuck", "purpose", "hopeless", "empty", "direction"],
-  },
-  {
-    psychologist: "Carol Dweck",
-    thought: "You are not defined by this moment; growth comes through repetition.",
-    guidance: "Treat this reflection as a training rep, not a final verdict about who you are.",
-    tags: ["growth", "learning", "improve", "setback", "mistake", "progress"],
-  },
-  {
-    psychologist: "Martin Seligman",
-    thought: "Small, repeatable habits build emotional resilience.",
-    guidance: "Anchor your balanced thought to one daily action you can repeat this week.",
-    tags: ["routine", "habit", "energy", "motivation", "resilience", "consistency"],
-  },
-];
-
-function getResonatingInsight(draft: {
-  situation: string;
-  emotion: string;
-  thought: string;
-  evidenceFor: string;
-  evidenceAgainst: string;
-  balanced: string;
-  intensityBefore: number;
-}) {
+function getResonatingInsight(draft: Partial<RecordEntry>) {
   const fullText = `${draft.situation} ${draft.emotion} ${draft.thought} ${draft.evidenceFor} ${draft.evidenceAgainst} ${draft.balanced}`.toLowerCase();
   const words = fullText.split(/\W+/).filter(Boolean);
   const uniqueWords = new Set(words);
@@ -148,22 +106,21 @@ function getResonatingInsight(draft: {
   for (const insight of PSYCHOLOGIST_INSIGHTS) {
     let score = 0;
     for (const tag of insight.tags) {
-      if (fullText.includes(tag) || uniqueWords.has(tag)) {
-        score += 2;
-      }
+      if (fullText.includes(tag) || uniqueWords.has(tag)) score += 2;
     }
-    if (insight.psychologist === "Marsha Linehan" && draft.intensityBefore >= 8) score += 1;
-    if (insight.psychologist === "Aaron Beck" && /anxious|worry|panic/.test(draft.emotion.toLowerCase())) score += 1;
-    if (insight.psychologist === "Carl Rogers" && /guilt|shame|not enough/.test(draft.emotion.toLowerCase())) score += 1;
+    if (insight.psychologist === "Marsha Linehan" && (draft.intensityBefore ?? 0) >= 8) score += 1;
+    if (insight.psychologist === "Aaron Beck" && /anxious|worry|panic/.test((draft.emotion || "").toLowerCase())) score += 1;
+    if (insight.psychologist === "Carl Rogers" && /guilt|shame|not enough/.test((draft.emotion || "").toLowerCase())) score += 1;
+    
     if (score > bestScore) {
       best = insight;
       bestScore = score;
     }
   }
-
   return best;
 }
 
+// ---- Main Component ----
 export default function HealingPage() {
   const [tab, setTab] = useState<"cbt" | "journal">("cbt");
 
@@ -176,8 +133,6 @@ export default function HealingPage() {
       icon={Brain}
     >
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        {/* Tabs */}
         <div className="flex justify-center mb-8">
           <div className="inline-flex bg-secondary/60 p-1 rounded-full border border-border">
             <TabButton active={tab === "cbt"} onClick={() => setTab("cbt")} icon={Brain} label="Thought Record" />
@@ -201,7 +156,7 @@ export default function HealingPage() {
   );
 }
 
-function TabButton({ active, onClick, icon: Icon, label }: { active: boolean; onClick: () => void; icon: React.ElementType; label: string }) {
+function TabButton({ active, onClick, icon: Icon, label }: { active: boolean; onClick: () => void; icon: any; label: string }) {
   return (
     <button
       onClick={onClick}
@@ -217,7 +172,7 @@ function TabButton({ active, onClick, icon: Icon, label }: { active: boolean; on
 // ----------- CBT FLOW -----------
 function CbtFlow() {
   const [, navigate] = useLocation();
-  const [records, setRecords] = useState<Record[]>([]);
+  const [records, setRecords] = useState<RecordEntry[]>([]);
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState({
     situation: "",
@@ -233,7 +188,7 @@ function CbtFlow() {
 
   useEffect(() => { setRecords(loadCbt()); }, []);
 
-  const set = <K extends keyof typeof draft>(k: K, v: typeof draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const setField = <K extends keyof typeof draft>(k: K, v: typeof draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
   const reset = () => {
     setStep(0);
@@ -242,10 +197,26 @@ function CbtFlow() {
   };
 
   const handleSave = () => {
-    const r: Record = { id: Date.now(), date: todayKey(), ...draft };
+    const r: RecordEntry = { id: Date.now(), date: todayKey(), ...draft };
     const next = [...records, r];
     setRecords(next);
     saveCbt(next);
+    void upsertAlert({
+      entryKey: `healing-cbt-${r.id}`,
+      source: "healing",
+      title: "Healing thought record saved",
+      detail: r.emotion ? `Emotion logged: ${r.emotion}` : "A CBT reflection was completed",
+      route: "/healing",
+      entryDate: r.date,
+      choice: r.emotion,
+      reflection: r.balanced,
+      payload: {
+        intensityBefore: r.intensityBefore,
+        intensityAfter: r.intensityAfter,
+        situation: r.situation,
+        thought: r.thought,
+      },
+    });
     setDone(true);
   };
 
@@ -278,14 +249,6 @@ function CbtFlow() {
           </p>
           <p className="text-sm text-muted-foreground">{resonatingInsight.guidance}</p>
         </div>
-        {draft.intensityBefore !== draft.intensityAfter && (
-          <div className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-blue-50 border border-blue-100 mb-6">
-            <span className="text-sm text-foreground">Intensity shifted</span>
-            <span className="font-semibold text-blue-700">
-              {draft.intensityBefore} → {draft.intensityAfter}
-            </span>
-          </div>
-        )}
         <div className="flex items-center justify-center gap-3">
           <Button onClick={reset} size="lg" className="gap-2">
             <RotateCw className="w-4 h-4" /> Start another
@@ -294,18 +257,8 @@ function CbtFlow() {
         <div className="mt-6 text-left max-w-xl mx-auto">
           <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2">Try these next</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button onClick={() => navigate("/breathe")} className="text-sm px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary border border-border text-foreground text-left">
-              60-second breathing reset
-            </button>
-            <button onClick={() => navigate("/journey")} className="text-sm px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary border border-border text-foreground text-left">
-              Continue with Today's Journey
-            </button>
-            <button onClick={() => navigate("/dashboard")} className="text-sm px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary border border-border text-foreground text-left">
-              Open Today's Plan
-            </button>
-            <button onClick={() => navigate("/wellness")} className="text-sm px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary border border-border text-foreground text-left">
-              Do a quick wellness check
-            </button>
+            <button onClick={() => navigate("/breathe")} className="text-sm px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary border border-border text-foreground text-left">60-second breathing reset</button>
+            <button onClick={() => navigate("/journey")} className="text-sm px-3 py-2 rounded-xl bg-secondary/60 hover:bg-secondary border border-border text-foreground text-left">Continue with Today's Journey</button>
           </div>
         </div>
         {records.length > 0 && <PreviousRecords records={records} onDelete={handleDelete} />}
@@ -316,131 +269,70 @@ function CbtFlow() {
   return (
     <>
       <Card className="border-0 shadow-xl bg-white p-6 md:p-8">
-        {/* Progress */}
         <div className="mb-6">
           <div className="flex justify-between items-center mb-2 text-xs">
             <span className="font-semibold text-primary uppercase tracking-widest">Step {step + 1} of {STEPS.length}</span>
             <span className="text-muted-foreground">{Math.round(progress)}%</span>
           </div>
           <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-primary"
-              initial={false}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.4 }}
-            />
+            <motion.div className="h-full bg-primary" initial={false} animate={{ width: `${progress}%` }} transition={{ duration: 0.4 }} />
           </div>
         </div>
 
         <AnimatePresence mode="wait">
           {step < STEPS.length && cur && (
-            <motion.div
-              key={step}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.3 }}
-            >
+            <motion.div key={step} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <h3 className="text-2xl font-display font-medium mb-2 text-foreground">{cur.title}</h3>
               <p className="text-sm text-muted-foreground mb-5 leading-relaxed">{cur.hint}</p>
-
               {cur.key === "emotion" ? (
                 <div className="space-y-5">
-                  <Input
-                    value={draft.emotion}
-                    onChange={(e) => set("emotion", e.target.value)}
-                    placeholder={cur.placeholder}
-                    className="h-12 text-base"
-                  />
+                  <Input value={draft.emotion} onChange={(e) => setField("emotion", e.target.value)} placeholder={cur.placeholder} className="h-12 text-base" />
                   <div>
                     <div className="flex items-center justify-between text-sm mb-2">
                       <span className="font-medium text-foreground">Intensity</span>
                       <span className="font-semibold text-primary">{draft.intensityBefore} / 10</span>
                     </div>
-                    <input
-                      type="range"
-                      min={1}
-                      max={10}
-                      value={draft.intensityBefore}
-                      onChange={(e) => set("intensityBefore", Number(e.target.value))}
-                      className="w-full accent-primary"
-                    />
-                    <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
-                      <span>Mild</span><span>Overwhelming</span>
-                    </div>
+                    <input type="range" min={1} max={10} value={draft.intensityBefore} onChange={(e) => setField("intensityBefore", Number(e.target.value))} className="w-full accent-primary" />
                   </div>
                 </div>
               ) : (
-                <Textarea
-                  value={value}
-                  onChange={(e) => set(cur.key as any, e.target.value)}
-                  placeholder={cur.placeholder}
-                  className="min-h-[140px] text-base leading-relaxed"
-                />
+                <Textarea value={value} onChange={(e) => setField(cur.key as any, e.target.value)} placeholder={cur.placeholder} className="min-h-[140px] text-base leading-relaxed" />
               )}
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Navigation */}
         {step < STEPS.length && (
           <div className="flex items-center justify-between mt-7">
-            <Button
-              variant="ghost"
-              onClick={() => setStep(Math.max(0, step - 1))}
-              disabled={step === 0}
-              className="gap-1"
-            >
+            <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="gap-1">
               <ChevronLeft className="w-4 h-4" /> Back
             </Button>
-            {step < STEPS.length - 1 ? (
-              <Button onClick={() => setStep(step + 1)} disabled={!canNext} className="gap-1">
-                Next <ChevronRight className="w-4 h-4" />
-              </Button>
-            ) : (
-              <Button onClick={() => setStep(STEPS.length)} disabled={!canNext} className="gap-1">
-                Almost done <ChevronRight className="w-4 h-4" />
-              </Button>
-            )}
+            <Button onClick={() => setStep(step + 1)} disabled={!canNext} className="gap-1">
+              {step < STEPS.length - 1 ? "Next" : "Almost done"} <ChevronRight className="w-4 h-4" />
+            </Button>
           </div>
         )}
 
-        {/* Final intensity step */}
         {step === STEPS.length && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-6 pt-6 border-t border-border"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6 pt-6 border-t border-border">
             <h4 className="text-lg font-display font-medium mb-2">How strong is the feeling now?</h4>
-            <p className="text-sm text-muted-foreground mb-4">
-              After looking at the evidence and finding a balanced thought — has anything shifted, even a little?
-            </p>
             <div className="flex items-center justify-between text-sm mb-2">
               <span className="font-medium">Intensity now</span>
               <span className="font-semibold text-primary">{draft.intensityAfter} / 10</span>
             </div>
-            <input
-              type="range"
-              min={1}
-              max={10}
-              value={draft.intensityAfter}
-              onChange={(e) => set("intensityAfter", Number(e.target.value))}
-              className="w-full accent-primary"
-            />
+            <input type="range" min={1} max={10} value={draft.intensityAfter} onChange={(e) => setField("intensityAfter", Number(e.target.value))} className="w-full accent-primary" />
             <Button onClick={handleSave} size="lg" className="w-full mt-6 gap-2">
               <CheckCircle2 className="w-4 h-4" /> Save this reflection
             </Button>
           </motion.div>
         )}
       </Card>
-
       {records.length > 0 && <PreviousRecords records={records} onDelete={handleDelete} />}
     </>
   );
 }
 
-function PreviousRecords({ records, onDelete }: { records: Record[]; onDelete: (id: number) => void }) {
+function PreviousRecords({ records, onDelete }: { records: RecordEntry[]; onDelete: (id: number) => void }) {
   return (
     <Card className="border-0 shadow-md bg-white p-6 md:p-7 mt-6 text-left">
       <h4 className="font-display font-medium text-lg mb-4">Your past reflections ({records.length})</h4>
@@ -452,16 +344,11 @@ function PreviousRecords({ records, onDelete }: { records: Record[]; onDelete: (
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   {new Date(r.date).toLocaleDateString([], { month: "short", day: "numeric" })} · {r.emotion || "Untitled"}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Intensity: <span className="text-blue-700 font-semibold">{r.intensityBefore} → {r.intensityAfter}</span>
-                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">Intensity: <span className="text-blue-700 font-semibold">{r.intensityBefore} → {r.intensityAfter}</span></p>
               </div>
-              <button onClick={() => onDelete(r.id)} className="text-muted-foreground hover:text-destructive">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              <button onClick={() => onDelete(r.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
             </div>
             {r.situation && <p className="text-sm text-foreground mb-1.5"><span className="font-medium">Situation:</span> {r.situation}</p>}
-            {r.thought && <p className="text-sm text-muted-foreground mb-1.5"><span className="font-medium">Thought:</span> {r.thought}</p>}
             {r.balanced && <p className="text-sm text-blue-700 italic"><span className="font-medium not-italic text-foreground">Balanced:</span> {r.balanced}</p>}
           </div>
         ))}
@@ -479,18 +366,11 @@ function JournalFlow() {
 
   useEffect(() => {
     setEntries(loadJournal());
-    // pick prompt deterministically by day so it feels like "today's prompt"
     const seed = new Date().getDate() + new Date().getMonth();
     setPromptIdx(seed % PROMPTS.length);
   }, []);
 
   const dailyPrompt = useMemo(() => PROMPTS[promptIdx], [promptIdx]);
-
-  const newPrompt = () => {
-    let next = promptIdx;
-    while (next === promptIdx) next = Math.floor(Math.random() * PROMPTS.length);
-    setPromptIdx(next);
-  };
 
   const handleSave = () => {
     if (!body.trim()) return;
@@ -498,6 +378,15 @@ function JournalFlow() {
     const next = [...entries, entry];
     setEntries(next);
     saveJournal(next);
+    void upsertAlert({
+      entryKey: `healing-journal-${entry.id}`,
+      source: "healing",
+      title: "Healing journal entry saved",
+      detail: dailyPrompt.slice(0, 100),
+      route: "/healing",
+      entryDate: entry.date,
+      reflection: entry.body,
+    });
     setBody("");
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 2200);
@@ -513,42 +402,18 @@ function JournalFlow() {
     <>
       <Card className="border-0 shadow-xl bg-white p-6 md:p-8">
         <div className="flex items-start gap-3 mb-5">
-          <div className="w-10 h-10 rounded-2xl bg-blue-100 flex items-center justify-center flex-shrink-0">
-            <FileText className="w-5 h-5 text-blue-600" />
-          </div>
+          <div className="w-10 h-10 rounded-2xl bg-blue-100 flex items-center justify-center flex-shrink-0"><FileText className="w-5 h-5 text-blue-600" /></div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-1">Today's prompt</p>
             <h3 className="text-xl md:text-2xl font-display font-medium text-foreground leading-snug">{dailyPrompt}</h3>
           </div>
         </div>
-
-        <Textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Write freely — no one will read this but you. There's no right length, no perfect words. Just begin."
-          className="min-h-[220px] text-base leading-relaxed"
-        />
-
+        <Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write freely — no one will read this but you..." className="min-h-[220px] text-base leading-relaxed" />
         <div className="flex items-center justify-between mt-5 flex-wrap gap-3">
-          <Button variant="ghost" onClick={newPrompt} className="gap-2 text-muted-foreground hover:text-foreground">
-            <RotateCw className="w-4 h-4" /> Try another prompt
-          </Button>
+          <Button variant="ghost" onClick={() => setPromptIdx(Math.floor(Math.random() * PROMPTS.length))} className="gap-2 text-muted-foreground hover:text-foreground"><RotateCw className="w-4 h-4" /> Try another prompt</Button>
           <div className="flex items-center gap-3">
-            <AnimatePresence>
-              {justSaved && (
-                <motion.span
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="text-sm text-blue-700 font-medium flex items-center gap-1.5"
-                >
-                  <Sparkles className="w-4 h-4" /> Saved.
-                </motion.span>
-              )}
-            </AnimatePresence>
-            <Button onClick={handleSave} disabled={!body.trim()} className="gap-2">
-              <Heart className="w-4 h-4" /> Save entry
-            </Button>
+            <AnimatePresence>{justSaved && <motion.span initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="text-sm text-blue-700 font-medium flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> Saved.</motion.span>}</AnimatePresence>
+            <Button onClick={handleSave} disabled={!body.trim()} className="gap-2"><Heart className="w-4 h-4" /> Save entry</Button>
           </div>
         </div>
       </Card>
@@ -561,14 +426,10 @@ function JournalFlow() {
               <div key={e.id} className="p-4 rounded-xl bg-secondary/40 border border-secondary">
                 <div className="flex justify-between items-start mb-2 gap-2">
                   <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                      {new Date(e.date).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
-                    </p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{new Date(e.date).toLocaleDateString()}</p>
                     <p className="text-sm font-medium text-blue-700 mt-1 italic">"{e.prompt}"</p>
                   </div>
-                  <button onClick={() => handleDelete(e.id)} className="text-muted-foreground hover:text-destructive flex-shrink-0">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <button onClick={() => handleDelete(e.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
                 <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{e.body}</p>
               </div>

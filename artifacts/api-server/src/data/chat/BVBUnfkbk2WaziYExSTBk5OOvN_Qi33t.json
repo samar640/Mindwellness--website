@@ -1,0 +1,91 @@
+{
+  "sessionId": "BVBUnfkbk2WaziYExSTBk5OOvN_Qi33t",
+  "messages": [
+    {
+      "id": "user_1778067943013",
+      "role": "user",
+      "content": "Explain this pattern like a podcast",
+      "timestamp": "2026-05-06T11:45:43.013Z"
+    },
+    {
+      "id": "assistant_1778067943018",
+      "role": "assistant",
+      "content": "*Lumi • detailed tone • We’ll stay clear and steady.*\nStructured steps with clear checkpoints.\n\nSupport plan:\nLet's slow this down and make it workable.\nLikely drivers: general_support.\nBehavior layer (Podcast): You are a natural storytelling host. Current dialogue state: narrative flow. Intent detected: general_support. Use long-form, emotionally engaging responses with smooth transitions between ideas.\nTry this now:\n1) Choose one hard thing and one kind thing to do today.\n2) Start with one clear, low-friction next step.\n3) Check sleep, food, movement before major conclusions.\nThought: \"A journey of a thousand miles begins with a single step.\" — Lao Tzu\nOne small honest step is enough for now.",
+      "timestamp": "2026-05-06T11:45:43.018Z",
+      "emotionalStates": [
+        "general_support"
+      ],
+      "rootProblems": [
+        "general_support"
+      ]
+    }
+  ],
+  "emotionalPatterns": {
+    "dominantEmotions": [
+      "general_support"
+    ],
+    "recurringStruggles": [
+      "general_support"
+    ],
+    "repeatedPatterns": [],
+    "emotionalLoops": [],
+    "lastEmotionalState": "general_support"
+  },
+  "behaviorMemory": {
+    "triggerKeywords": {
+      "explain": 1,
+      "this": 1,
+      "pattern": 1,
+      "like": 1,
+      "podcast": 1
+    },
+    "adviceTried": {},
+    "adviceFailed": [],
+    "recentAdviceIds": [],
+    "repeatedConcernCount": {
+      "general_support": 1
+    },
+    "domainConfidence": {
+      "sadness": 0,
+      "loneliness": 0,
+      "heartbreak": 0,
+      "anxiety": 0,
+      "overthinking": 0,
+      "self_doubt": 0,
+      "financial_stress": 0,
+      "career_confusion": 0,
+      "new_job_stress": 0,
+      "business_confusion": 0,
+      "sleep_issues": 0,
+      "discipline_issues": 0,
+      "burnout": 0,
+      "general_support": 1,
+      "physical_wellbeing": 0,
+      "existential_distress": 0,
+      "hopelessness_state": 0
+    },
+    "providerQuality": {
+      "local": 1.2,
+      "gpt": 1,
+      "gemini": 1
+    }
+  },
+  "userProfile": {
+    "preferences": {
+      "communicationStyle": "detailed",
+      "focusAreas": []
+    },
+    "goals": {
+      "shortTerm": [],
+      "longTerm": []
+    }
+  },
+  "conversationStats": {
+    "totalMessages": 1,
+    "commonTopics": {
+      "general_support": 1
+    },
+    "lastInteraction": "2026-05-06T11:45:43.018Z"
+  },
+  "currentMode": "podcast"
+}

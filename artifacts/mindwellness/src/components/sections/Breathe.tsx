@@ -3,8 +3,23 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Play, Square, Wind, Lightbulb, CheckCircle2 } from "lucide-react";
+import { useGamification } from "@/hooks/use-gamification";
 
 type EmotionType = "anxiety" | "anger" | "irritation" | "sadness";
+const BREATH_DAILY_COUNT_KEY = "mw_breath_daily_count";
+const todayKey = () => new Date().toISOString().slice(0, 10);
+
+const bumpBreathingDailyCount = () => {
+  const key = todayKey();
+  try {
+    const raw = JSON.parse(localStorage.getItem(BREATH_DAILY_COUNT_KEY) || "{}");
+    raw[key] = Number(raw[key] || 0) + 1;
+    localStorage.setItem(BREATH_DAILY_COUNT_KEY, JSON.stringify(raw));
+    return Number(raw[key] || 1);
+  } catch {
+    return 1;
+  }
+};
 
 const EMOTIONS: Record<
   EmotionType,
@@ -99,6 +114,7 @@ export function Breathe() {
   const [instruction, setInstruction] = useState("Ready");
   const [scale, setScale] = useState(1);
   const [tipIndex, setTipIndex] = useState(0);
+  const { award } = useGamification();
 
   // Breathing loop
   useEffect(() => {
@@ -161,6 +177,9 @@ export function Breathe() {
     setScale(1);
     if (completed) {
       setStep(3);
+      const cycles = bumpBreathingDailyCount();
+      void award("breathing_exercise_complete", { eventKey: `breath-${Date.now()}` });
+      void award("daily_challenge_progress", { breathingCycles: Math.min(cycles, 5) });
     } else {
       setStep(1);
       setEmotion(null);

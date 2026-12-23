@@ -4,15 +4,17 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar, Sun, Coffee, Sandwich, Apple, Soup, Dumbbell,
   Droplets, Moon, Target, Sparkles, RotateCw, Check,
-  Wind, Brain, FileText, ChevronRight
+  Wind, FileText, ChevronRight, Music4, Lightbulb, Trophy, Flame, Camera
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { BottomDock } from "@/components/layout/BottomDock";
-import { Chatbot } from "@/components/Chatbot";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Calendar as CalendarView } from "@/components/ui/calendar";
+import { upsertAlert } from "@/lib/alerts";
+import { useGamification } from "@/hooks/use-gamification";
+import { Progress } from "@/components/ui/progress";
 
 type MoodKey = "low" | "okay" | "good";
 type DashboardState = {
@@ -101,6 +103,7 @@ export default function DashboardPage() {
   const [goalDraft, setGoalDraft] = useState("");
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const { award, state: gamification, justUnlockedBadges, clearCelebrations } = useGamification();
 
   useEffect(() => {
     const log = loadAll();
@@ -120,6 +123,17 @@ export default function DashboardPage() {
 
   const setMood = (m: typeof MOODS[0]) => {
     persist({ ...today, mood: m.key });
+    void award("mood_check_complete", { eventKey: `dashboard-mood-${todayKey()}` });
+    void upsertAlert({
+      entryKey: `today-mood-${todayKey()}`,
+      source: "today",
+      title: "Today's mood selected",
+      detail: `Mood set to ${m.label}`,
+      route: "/dashboard",
+      entryDate: todayKey(),
+      choice: m.label,
+      payload: { moodKey: m.key, score: m.score },
+    });
     // also write to mood log so it's shared
     try {
       const raw = JSON.parse(localStorage.getItem(MOOD_KEY) || "[]");
@@ -131,11 +145,48 @@ export default function DashboardPage() {
 
   const toggleDone = (id: string) => {
     const has = today.done.includes(id);
-    persist({ ...today, done: has ? today.done.filter((d) => d !== id) : [...today.done, id] });
+    const nextDone = has ? today.done.filter((d) => d !== id) : [...today.done, id];
+    persist({ ...today, done: nextDone });
+    const nextPlanComplete = nextDone.length >= 6 && today.waterGlasses >= (today.mood ? PLANS[today.mood].waterGoal : 8);
+    if (nextPlanComplete) {
+      void award("todays_plan_complete", { eventKey: `plan-${todayKey()}` });
+    }
+    void upsertAlert({
+      entryKey: `today-progress-${todayKey()}`,
+      source: "today",
+      title: "Today's plan progress updated",
+      detail: `${nextDone.length} checklist items completed`,
+      route: "/dashboard",
+      entryDate: todayKey(),
+      payload: { done: nextDone },
+    });
   };
 
-  const setGlasses = (n: number) => persist({ ...today, waterGlasses: n });
-  const saveGoal = (g: string) => persist({ ...today, goal: g });
+  const setGlassesWithRewards = (n: number) => {
+    persist({ ...today, waterGlasses: n });
+    const waterGoal = today.mood ? PLANS[today.mood].waterGoal : 8;
+    if (n >= waterGoal) {
+      void award("water_intake_logged", { eventKey: `water-${todayKey()}`, waterGlasses: n });
+    }
+    void award("daily_challenge_progress", { waterGlasses: n });
+    const nextPlanComplete = today.done.length >= 6 && n >= waterGoal;
+    if (nextPlanComplete) {
+      void award("todays_plan_complete", { eventKey: `plan-${todayKey()}` });
+    }
+  };
+  const saveGoal = (g: string) => {
+    persist({ ...today, goal: g });
+    void upsertAlert({
+      entryKey: `today-goal-${todayKey()}`,
+      source: "today",
+      title: "Today's goal saved",
+      detail: g,
+      route: "/dashboard",
+      entryDate: todayKey(),
+      goal: g,
+      payload: { goal: g },
+    });
+  };
   const resetDay = () => {
     persist({ date: todayKey(), done: [], waterGlasses: 0 });
     setGoalDraft("");
@@ -154,6 +205,82 @@ export default function DashboardPage() {
       <Navbar />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 pb-52 space-y-6">
+        {justUnlockedBadges.length > 0 && (
+          <div className="fixed inset-0 pointer-events-none z-[60]">
+            {Array.from({ length: 16 }).map((_, i) => (
+              <motion.div
+                key={`conf-${i}`}
+                className="absolute w-2 h-2 rounded-sm bg-gradient-to-br from-amber-300 to-pink-400"
+                initial={{ top: -20, left: `${(i / 16) * 100}%`, opacity: 1, rotate: 0 }}
+                animate={{ top: "100%", opacity: 0.2, rotate: 360 }}
+                transition={{ duration: 1.5, delay: i * 0.03 }}
+                onAnimationComplete={() => clearCelebrations()}
+              />
+            ))}
+          </div>
+        )}
+
+        <Card className="border border-amber-200 shadow-md bg-gradient-to-br from-amber-50 to-orange-50 p-5 md:p-6 rounded-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700">Level {gamification.level.level} · {gamification.level.name}</p>
+              <div className="flex items-center gap-3 mt-1.5">
+                <p className="text-2xl font-display font-semibold text-slate-900 flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-600" />{gamification.points} points</p>
+                <p className="text-sm font-semibold text-orange-700 flex items-center gap-1"><Flame className="w-4 h-4" /> {gamification.currentStreak} day streak</p>
+                <p className="text-xs text-slate-500">Best: {gamification.longestStreak}</p>
+              </div>
+              <div className="mt-3">
+                <Progress value={gamification.level.progressPct} className="h-2 bg-amber-100" />
+                <p className="text-xs text-slate-600 mt-1">{gamification.level.currentInLevel}/{gamification.level.totalInLevel} level progress</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 max-w-md">
+              {gamification.badges.slice(0, 4).map((badge) => (
+                <span key={badge} className={`px-2.5 py-1 rounded-full text-xs border border-amber-300 bg-white ${justUnlockedBadges.includes(badge) ? "animate-pulse shadow-[0_0_18px_rgba(251,191,36,0.7)]" : ""}`}>
+                  {badge}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Card className="border border-slate-200 bg-white p-5 rounded-2xl">
+            <p className="text-xs font-bold uppercase tracking-widest text-blue-700 mb-3">Daily Challenges</p>
+            <div className="space-y-3">
+              {gamification.challenges.map((challenge) => {
+                const pct = Math.min(100, Math.round((challenge.progress / challenge.target) * 100));
+                return (
+                  <div key={challenge.key}>
+                    <div className="flex items-center justify-between text-xs mb-1">
+                      <span className="text-slate-700">{challenge.label}</span>
+                      <span className="font-semibold text-slate-500">{challenge.progress}/{challenge.target}</span>
+                    </div>
+                    <Progress value={pct} className="h-1.5 bg-slate-100" />
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+          <Card className="border border-slate-200 bg-white p-5 rounded-2xl">
+            <p className="text-xs font-bold uppercase tracking-widest text-purple-700 mb-3">Leaderboard</p>
+            <div className="space-y-2">
+              {gamification.leaderboard.slice(0, 5).map((row) => (
+                <div key={`${row.rank}-${row.user}`} className="flex items-center justify-between text-sm p-2 rounded-lg bg-slate-50">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-white border border-slate-200 text-xs flex items-center justify-center">{row.rank}</span>
+                    <span className="font-medium text-slate-700">{row.user}</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-slate-900">{row.points} pts</p>
+                    <p className="text-[11px] text-slate-500">Weekly +{row.weeklyPoints} · 🔥 {row.streak}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+
 
         {/* DATE / HERO HEADER — pure white */}
         <Card className="border border-slate-200 shadow-lg shadow-slate-200/40 bg-white p-7 md:p-9 rounded-2xl">
@@ -442,7 +569,7 @@ export default function DashboardPage() {
                       return (
                         <button
                           key={i}
-                          onClick={() => setGlasses(filled ? i : i + 1)}
+                          onClick={() => setGlassesWithRewards(filled ? i : i + 1)}
                           className={`h-7 rounded-md border-2 transition-all ${filled ? "bg-gradient-to-b from-sky-300 to-blue-500 border-blue-500" : "bg-white border-slate-200 hover:border-sky-300"}`}
                           aria-label={`Glass ${i + 1}`}
                         />
@@ -478,10 +605,11 @@ export default function DashboardPage() {
               <Card className="border border-slate-200 bg-white p-6 rounded-2xl">
                 <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-3 text-center">Carry it forward</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                  <ActionTile icon={Sun}      label="Today's Journey" sub="5-step ritual" tint="from-blue-500 to-indigo-600" onClick={() => navigate("/journey")} />
                   <ActionTile icon={Wind}     label="Breathe"         sub="60 seconds"   tint="from-sky-400 to-cyan-600"    onClick={() => navigate("/breathe")} />
-                  <ActionTile icon={Brain}    label="Healing tools"   sub="CBT · Journal" tint="from-violet-400 to-blue-600" onClick={() => navigate("/healing")} />
                   <ActionTile icon={FileText} label="To-Do List"      sub="Plan tasks"   tint="from-teal-400 to-blue-600"   onClick={() => navigate("/todo")} />
+                  <ActionTile icon={Music4}   label="Music Therapy"   sub="Mood albums"  tint="from-fuchsia-400 to-purple-600" onClick={() => navigate("/music")} />
+                  <ActionTile icon={Lightbulb} label="Inspirations"   sub="Quotes & meaning" tint="from-amber-400 to-orange-600" onClick={() => navigate("/inspirations")} />
+                  <ActionTile icon={Camera} label="Visual Sanctuary"   sub="Images & notes" tint="from-blue-400 to-indigo-600" onClick={() => navigate("/images")} />
                 </div>
               </Card>
             </motion.div>
@@ -490,7 +618,6 @@ export default function DashboardPage() {
       </main>
 
       <BottomDock />
-      <Chatbot />
     </div>
   );
 }

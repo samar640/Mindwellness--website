@@ -13,7 +13,6 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [, setLocation] = useLocation();
   const { register, user, isLoading } = useAuth();
@@ -26,15 +25,14 @@ export default function Signup() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError("Please enter a valid email address.");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{7,}$/.test(password)) {
+      setError("Password must be at least 7 characters and include letters and numbers.");
       return;
     }
     if (password !== confirmPassword) {
@@ -45,8 +43,7 @@ export default function Signup() {
     setIsSubmitting(true);
     try {
       await register(trimmedEmail, password);
-      setSuccess("Account created successfully. Redirecting you to your dashboard…");
-      setTimeout(() => setLocation("/dashboard"), 700);
+      setLocation("/dashboard");
     } catch (err: any) {
       setError(err?.message || "Could not create your account. Please try again.");
       setIsSubmitting(false);
@@ -54,7 +51,7 @@ export default function Signup() {
   };
 
   // Live password strength hint
-  const lengthOk = password.length >= 6;
+  const lengthOk = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{7,}$/.test(password);
   const matchOk = password.length > 0 && password === confirmPassword;
 
   return (
@@ -90,17 +87,6 @@ export default function Signup() {
           </motion.div>
         )}
 
-        {success && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-blue-50 text-blue-700 text-sm p-3.5 rounded-xl mb-5 flex items-start gap-2 border border-blue-200"
-          >
-            <Check className="w-4 h-4 shrink-0 mt-0.5" />
-            <p className="leading-relaxed">{success}</p>
-          </motion.div>
-        )}
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="email" className="text-foreground text-sm font-medium">Email</Label>
@@ -128,7 +114,7 @@ export default function Signup() {
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="At least 7 chars with letters and numbers"
                 autoComplete="new-password"
                 required
                 className="bg-background/60 border-border focus-visible:ring-primary rounded-xl pl-10 pr-11 h-12 text-base"
@@ -165,7 +151,7 @@ export default function Signup() {
           {(password.length > 0 || confirmPassword.length > 0) && (
             <div className="flex items-center gap-4 text-xs px-1">
               <span className={`flex items-center gap-1 ${lengthOk ? "text-blue-600" : "text-muted-foreground"}`}>
-                <Check className={`w-3.5 h-3.5 ${lengthOk ? "opacity-100" : "opacity-30"}`} /> 6+ chars
+                <Check className={`w-3.5 h-3.5 ${lengthOk ? "opacity-100" : "opacity-30"}`} /> 7+ chars, letters + numbers
               </span>
               <span className={`flex items-center gap-1 ${matchOk ? "text-blue-600" : "text-muted-foreground"}`}>
                 <Check className={`w-3.5 h-3.5 ${matchOk ? "opacity-100" : "opacity-30"}`} /> matches

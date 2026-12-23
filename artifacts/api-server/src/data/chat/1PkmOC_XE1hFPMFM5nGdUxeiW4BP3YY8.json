@@ -1,0 +1,89 @@
+{
+  "sessionId": "1PkmOC_XE1hFPMFM5nGdUxeiW4BP3YY8",
+  "messages": [
+    {
+      "id": "user_1777954430225",
+      "role": "user",
+      "content": "Body feels weak or sick",
+      "timestamp": "2026-05-05T04:13:50.225Z"
+    },
+    {
+      "id": "assistant_1777954430234",
+      "role": "assistant",
+      "content": "*Lumi • detailed tone • We’ll stay clear and steady.*\nStructured steps with clear checkpoints.\n\nSupport plan:\nPhysical unease and mood often ride together; both deserve care.\nLikely drivers: sleep_deprivation.\nTry this now:\n1) If symptoms are sudden or severe, contact a clinician — emotional chat isn’t medical diagnosis.\n2) Stabilize glucose, hydration, and posture before emotionally interpreting the day.\n3) Do a 60-second body scan; notice pain vs tension vs fatigue.\nDecision note: Note acute physical symptoms may need a clinician; stabilize basics while addressing emotion.\nThought: \"Take care of your body; it’s the only place you have to live.\" — Jim Rohn\nAnchor sleep and movement — small stabilizers matter.\n\n---\n**Related insight:** Physical discomfort can amplify emotional pain. A gentle body check-in can help: hydrate, eat something small if you can, notice breathing, and consider whether rest or medical attention is needed. Separating ‘I feel sick’ from ‘I am broken’ often lowers shame.\n*(Mind–body stabilization (general wellness) · on-device knowledge)*",
+      "timestamp": "2026-05-05T04:13:50.234Z",
+      "emotionalStates": [
+        "physical_wellbeing"
+      ],
+      "rootProblems": [
+        "sleep_deprivation"
+      ]
+    }
+  ],
+  "emotionalPatterns": {
+    "dominantEmotions": [
+      "physical_wellbeing"
+    ],
+    "recurringStruggles": [
+      "sleep_deprivation"
+    ],
+    "repeatedPatterns": [],
+    "emotionalLoops": [],
+    "lastEmotionalState": "physical_wellbeing"
+  },
+  "behaviorMemory": {
+    "triggerKeywords": {
+      "body": 1,
+      "feels": 1,
+      "weak": 1,
+      "sick": 1
+    },
+    "adviceTried": {},
+    "adviceFailed": [],
+    "recentAdviceIds": [],
+    "repeatedConcernCount": {
+      "sleep_deprivation": 1
+    },
+    "domainConfidence": {
+      "sadness": 0,
+      "loneliness": 0,
+      "heartbreak": 0,
+      "anxiety": 0,
+      "overthinking": 0,
+      "self_doubt": 0,
+      "financial_stress": 0,
+      "career_confusion": 0,
+      "new_job_stress": 0,
+      "business_confusion": 0,
+      "sleep_issues": 0,
+      "discipline_issues": 0,
+      "burnout": 0,
+      "general_support": 0,
+      "physical_wellbeing": 1,
+      "existential_distress": 0,
+      "hopelessness_state": 0
+    },
+    "providerQuality": {
+      "local": 1.2,
+      "gpt": 1,
+      "gemini": 1
+    }
+  },
+  "userProfile": {
+    "preferences": {
+      "communicationStyle": "detailed",
+      "focusAreas": []
+    },
+    "goals": {
+      "shortTerm": [],
+      "longTerm": []
+    }
+  },
+  "conversationStats": {
+    "totalMessages": 1,
+    "commonTopics": {
+      "physical_wellbeing": 1
+    },
+    "lastInteraction": "2026-05-05T04:13:50.234Z"
+  }
+}

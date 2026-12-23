@@ -1,12 +1,11 @@
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
-import { Home as HomeIcon, Sun, LayoutDashboard, MessageCircle } from "lucide-react";
+import { Home as HomeIcon, Sun, LayoutDashboard } from "lucide-react";
 
 type DockItem = {
   label: string;
   icon: React.ElementType;
   href?: string;
-  action?: "open-lumi";
   gradient: string;
   caption: string;
 };
@@ -32,17 +31,12 @@ const DOCK_ITEMS: DockItem[] = [
   { label: "Today", icon: LayoutDashboard, href: "/dashboard", gradient: "from-blue-500 to-blue-700", caption: "Daily focus" },
   { label: "Journey", icon: ClimbIcon, href: "/journey", gradient: "from-indigo-500 to-blue-600", caption: "Climb steps" },
   { label: "Healing", icon: MeditationIcon, href: "/healing", gradient: "from-violet-500 to-fuchsia-600", caption: "Calm ground" },
-  { label: "Lumi", icon: MessageCircle, action: "open-lumi", gradient: "from-cyan-500 to-blue-600", caption: "Talk now" },
 ];
 
 export function BottomDock() {
   const [location, navigate] = useLocation();
 
   const handleClick = (item: DockItem) => {
-    if (item.action === "open-lumi") {
-      window.dispatchEvent(new CustomEvent("open-chatbot"));
-      return;
-    }
     if (item.href) navigate(item.href);
   };
 
@@ -58,7 +52,7 @@ export function BottomDock() {
         className="relative max-w-4xl mx-auto px-3 pb-3 sm:pb-4 pointer-events-auto"
       >
         <div
-          className="bg-white/80 rounded-[24px] border border-white/70 border-t border-t-black/10 shadow-lg px-2.5 sm:px-3 py-2.5 sm:py-3 grid grid-cols-5 gap-2 sm:gap-2.5"
+          className="bg-white/80 rounded-[24px] border border-white/70 border-t border-t-black/10 shadow-lg px-2.5 sm:px-3 py-2.5 sm:py-3 grid grid-cols-4 gap-2 sm:gap-2.5"
           style={{
             backdropFilter: "blur(10px)",
             boxShadow: "0 -1px 0 rgba(15,23,42,0.08) inset, 0 14px 32px rgba(2,6,23,0.18)",

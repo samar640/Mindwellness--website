@@ -6,47 +6,58 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
-const port = Number(process.env.PORT ?? 5173);
+// Ensure port is a valid number
+const port = Number(process.env.PORT) || 5173;
 const basePath = process.env.BASE_PATH ?? "/";
+
+// FIX: Use "localhost" instead of "127.0.0.1" to avoid the proxy 'split' crash.
+// This is the most common cause of ERR_CONNECTION_REFUSED in Vite proxies.
+const backendTarget = process.env.VITE_API_URL ?? "http://localhost:5002";
+
+const proxyConfig = {
+  "/api": {
+    target: backendTarget,
+    changeOrigin: true,
+    secure: false,
+    // Add ws: true if you plan to use WebSockets/Socket.io later
+    ws: true, 
+    configure: (proxy: any) => {
+      proxy.on("error", (err: any) => {
+        console.error("[Vite Proxy] Error:", err.message);
+      });
+      proxy.on("proxyReq", (proxyReq: any, req: any) => {
+        // Log requests to help you debug connectivity
+        console.log(`[Proxy] Request: ${req.method} ${req.url}`);
+      });
+    },
+  },
+};
 
 export default defineConfig({
   base: basePath,
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(projectRoot, "src"),
-      "@assets": path.resolve(projectRoot, "..", "..", "attached_assets"),
+      // Simplified pathing for assets
+      "@assets": path.resolve(projectRoot, "../../attached_assets"),
     },
-    dedupe: ["react", "react-dom"],
-  },
-  root: projectRoot,
-  build: {
-    outDir: path.resolve(projectRoot, "dist"),
-    emptyOutDir: true,
   },
   server: {
     port,
-    host: "0.0.0.0",
-    allowedHosts: true,
+    host: true, // Listens on all local IPs
     strictPort: true,
-    proxy: {
-      "/api": {
-        target: process.env.VITE_API_URL || "http://localhost:5002",
-        changeOrigin: true,
-        secure: false,
-      },
-    },
-    fs: {
-      strict: true,
-      deny: ["**/.*"],
-    },
+    proxy: proxyConfig,
   },
   preview: {
     port,
-    host: "0.0.0.0",
-    allowedHosts: true,
+    host: true,
+    proxy: proxyConfig,
   },
+  // Ensure the build output is handled correctly
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    sourcemap: true
+  }
 });

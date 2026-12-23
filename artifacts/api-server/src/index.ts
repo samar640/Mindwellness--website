@@ -1,60 +1,68 @@
 import "dotenv/config";
 import app from "./app.js";
+import { connectSQLite } from "./db/sqlite.js";
 
+/**
+ * Process protection: Stop the server immediately on critical failures
+ * to avoid "zombie" processes holding onto ports.
+ */
 process.on("uncaughtException", (error) => {
-  console.error("Uncaught exception:", error);
+  console.error("CRITICAL: Uncaught exception:", error);
   process.exit(1);
 });
 
 process.on("unhandledRejection", (reason) => {
-  console.error("Unhandled rejection:", reason);
+  console.error("CRITICAL: Unhandled rejection:", reason);
   process.exit(1);
 });
 
-const rawPort = process.env.PORT;
-const port = rawPort ? Number(rawPort) : 5175;
-const host = process.env.HOST || "0.0.0.0";
-const jsonDbPath = process.env.JSON_DB_PATH || "./data/db.json";
-const frontendUrl = process.env.FRONTEND_URL || "not configured";
+// Environment Configuration
+const port = Number(process.env.PORT) || 5002;
+const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173"; // Default Vite port
 
-if (rawPort !== undefined && Number.isNaN(port)) {
-  console.error(`Invalid PORT value: ${rawPort}. PORT must be a valid number.`);
-  process.exit(1);
-}
-
+/**
+ * Startup Validations
+ */
 if (process.env.NODE_ENV === "production") {
-  if (!rawPort) {
-    console.error("Render requires PORT to be set. Please configure the PORT environment variable for the service.");
+  if (!process.env.PORT) {
+    console.error("PRODUCTION ERROR: PORT must be set for cloud deployment.");
     process.exit(1);
-  }
-  if (!process.env.JSON_DB_PATH) {
-    console.warn(
-      "WARNING: JSON_DB_PATH is not configured. Render filesystem is ephemeral unless you mount persistent storage. " +
-      "Set JSON_DB_PATH=/data/db.json and mount a disk at /data if you want stable persistence."
-    );
   }
   if (!process.env.FRONTEND_URL) {
-    console.warn(
-      "WARNING: FRONTEND_URL is not configured. Set FRONTEND_URL to the Vercel frontend URL, e.g. https://your-app.vercel.app"
-    );
+    console.warn("PRODUCTION WARNING: FRONTEND_URL is missing. CORS might block requests.");
   }
 }
 
-const server = app.listen(port, host);
+async function main(): Promise<void> {
+  try {
+    // 1. Establish SQLite Connection
+    connectSQLite();
 
-server.on('listening', () => {
-  console.log(`Server listening on ${host}:${port}`);
-  console.log(`Frontend origin: ${frontendUrl}`);
-  console.log(`JSON DB path: ${jsonDbPath}`);
-});
+    // 2. Start Express Server
+    const server = app.listen(port);
 
-server.on('error', (err: NodeJS.ErrnoException) => {
-  if (err.code === 'EADDRINUSE') {
-    console.error(`Port ${port} is already in use. Please choose a different port or kill the process using it.`);
-    console.error(`You can run: netstat -ano | findstr :${port} to find the PID, then taskkill /PID <PID> /F to kill it.`);
-    process.exit(1);
-  } else {
-    console.error('Server error:', err);
+    server.on("listening", () => {
+      console.log("--------------------------------------------------");
+      console.log(`✅ SERVER ACTIVE: http://localhost:${port}`);
+      console.log(`📡 EXPECTING FRONTEND: ${frontendUrl}`);
+      console.log(`🗄️  DATABASE: SQLite`);
+      console.log("--------------------------------------------------");
+    });
+
+    server.on("error", (err: NodeJS.ErrnoException) => {
+      if (err.code === "EADDRINUSE") {
+        console.error(`❌ PORT CONFLICT: Port ${port} is occupied.`);
+        console.error(`Fix: netstat -ano | findstr :${port} -> taskkill /PID <pid> /F`);
+        process.exit(1);
+      } else {
+        console.error("❌ SERVER STARTUP ERROR:", err);
+        process.exit(1);
+      }
+    });
+  } catch (err) {
+    console.error("❌ SQLite initialization failed:", err);
     process.exit(1);
   }
-});
+}
+
+void main();

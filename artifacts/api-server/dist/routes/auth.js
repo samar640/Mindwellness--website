@@ -1,193 +1,167 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { randomUUID } from "node:crypto";
-import { clearPasswordResetToken, createUser, findUserByEmail, findUserById, findUserByResetToken, setPasswordResetToken, updateUserPassword, } from "../db/jsondb.js";
+import { createHash, randomInt } from "node:crypto";
+import { clearResetToken, createUser, findUserByEmail, findUserById, setResetToken, updateUserPassword, } from "../db/sqliteStore.js";
+import { emailService } from "./emailService.js";
 const router = Router();
-const RegisterBody = z.object({
-    email: z.string().email(),
-    password: z.string().min(6),
+const AuthSchema = z.object({
+    email: z.string().email().toLowerCase().trim(),
+    password: z.string().min(7).regex(/^(?=.*[A-Za-z])(?=.*\d)/, "Password must contain letters and numbers"),
 });
-const LoginBody = z.object({
-    email: z.string().email(),
-    password: z.string().min(1),
-    rememberMe: z.boolean().optional(),
-});
-const ForgotPasswordBody = z.object({
-    email: z.string().email(),
-});
-const ResetPasswordBody = z.object({
-    token: z.string().min(10),
-    newPassword: z.string().min(6),
-});
-// POST /auth/register
-router.post("/auth/register", async (req, res) => {
-    const parsed = RegisterBody.safeParse(req.body);
-    if (!parsed.success) {
-        res.status(400).json({ error: "Invalid input. Email and password (min 6 chars) required." });
-        return;
-    }
-    const { email, password } = parsed.data;
-    const emailLower = email.trim().toLowerCase();
+const generateOtp = () => randomInt(0, 10_000).toString().padStart(4, "0");
+const hashResetCode = (code) => createHash("sha256").update(code).digest("hex");
+const PASSWORD_RESET_LOCK_MESSAGE = "Your account is temporarily locked for 24 hours after three successful password resets within 24 hours.";
+router.post("/register", async (req, res) => {
+    const result = AuthSchema.safeParse(req.body);
+    if (!result.success)
+        return res.status(400).json({ error: result.error.issues[0].message });
     try {
-        // Check if email already exists
-        const existing = findUserByEmail(emailLower);
-        if (existing) {
-            res.status(409).json({ error: "An account with this email already exists." });
-            return;
-        }
-        // Hash password with bcrypt (12 rounds)
+        const { email, password } = result.data;
+        if (findUserByEmail(email))
+            return res.status(409).json({ error: "Email already exists" });
         const passwordHash = await bcrypt.hash(password, 12);
-        // Insert user
-        const newUser = createUser(emailLower, passwordHash);
-        req.session.regenerate((regenErr) => {
-            if (regenErr) {
-                console.error("Register session regenerate error:", regenErr);
-                res.status(500).json({ error: "Could not start your session." });
-                return;
-            }
-            req.session.userId = newUser.id;
-            req.session.userEmail = newUser.email;
-            req.session.cookie.maxAge = 7 * 24 * 60 * 60 * 1000;
-            req.session.save((saveErr) => {
-                if (saveErr) {
-                    console.error("Register session save error:", saveErr);
-                    res.status(500).json({ error: "Could not persist your session." });
-                    return;
-                }
-                res.status(201).json({ id: newUser.id, email: newUser.email });
-            });
+        const user = createUser(email, passwordHash);
+        req.session.regenerate((err) => {
+            if (err)
+                return res.status(500).json({ error: "Session failed" });
+            req.session.userId = user.id;
+            req.session.userEmail = user.email;
+            res.status(201).json({ id: user.id, email: user.email });
         });
     }
     catch (err) {
         console.error("Register error:", err);
-        res.status(500).json({ error: "Internal server error." });
+        res.status(500).json({ error: "Server error" });
     }
 });
-// POST /auth/login
-router.post("/auth/login", async (req, res) => {
-    const parsed = LoginBody.safeParse(req.body);
-    if (!parsed.success) {
-        res.status(400).json({ error: "Please enter a valid email and password." });
-        return;
-    }
-    const { email, password, rememberMe } = parsed.data;
-    const emailLower = email.trim().toLowerCase();
+router.post("/login", async (req, res) => {
     try {
-        const user = findUserByEmail(emailLower);
-        if (!user) {
-            res.status(401).json({ error: "Invalid email or password." });
-            return;
+        const email = String(req.body.email ?? "").toLowerCase().trim();
+        const user = findUserByEmail(email);
+        if (!user || !(await bcrypt.compare(String(req.body.password ?? ""), user.passwordHash))) {
+            return res.status(401).json({ error: "Invalid credentials" });
         }
-        const passwordMatch = await bcrypt.compare(password, user.passwordHash);
-        if (!passwordMatch) {
-            res.status(401).json({ error: "Invalid email or password." });
-            return;
+        if (user.lockedUntil > Date.now()) {
+            return res.status(423).json({ error: PASSWORD_RESET_LOCK_MESSAGE, lockedUntil: user.lockedUntil });
         }
-        req.session.regenerate((regenErr) => {
-            if (regenErr) {
-                console.error("Login session regenerate error:", regenErr);
-                res.status(500).json({ error: "Could not start your session." });
-                return;
-            }
+        req.session.regenerate((err) => {
+            if (err)
+                return res.status(500).json({ error: "Login failed" });
             req.session.userId = user.id;
             req.session.userEmail = user.email;
-            req.session.cookie.maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
-            req.session.save((saveErr) => {
-                if (saveErr) {
-                    console.error("Login session save error:", saveErr);
-                    res.status(500).json({ error: "Could not persist your session." });
-                    return;
-                }
-                res.json({ id: user.id, email: user.email });
-            });
+            if (req.session.cookie)
+                req.session.cookie.maxAge = req.body.rememberMe ? 2592000000 : 86400000;
+            res.json({ id: user.id, email: user.email });
         });
     }
     catch (err) {
         console.error("Login error:", err);
-        res.status(500).json({ error: "Internal server error." });
+        res.status(500).json({ error: "Server error" });
     }
 });
-// POST /auth/forgot-password
-// Generates a temporary token and stores it in the JSON DB.
-// No email service is configured, so the token is returned for local dev.
-router.post("/auth/forgot-password", (req, res) => {
-    const parsed = ForgotPasswordBody.safeParse(req.body);
-    if (!parsed.success) {
-        res.status(400).json({ error: "Please enter a valid email." });
-        return;
+router.get("/me", (req, res) => {
+    if (!req.session?.userId)
+        return res.json({ user: null });
+    const user = findUserById(req.session.userId);
+    if (user && user.lockedUntil > Date.now()) {
+        delete req.session.userId;
+        delete req.session.userEmail;
+        return res.json({ user: null });
     }
-    const emailLower = parsed.data.email.trim().toLowerCase();
-    const user = findUserByEmail(emailLower);
     if (!user) {
-        res.status(404).json({ error: "Email not found." });
-        return;
+        delete req.session.userId;
+        delete req.session.userEmail;
     }
-    const token = randomUUID();
-    const expiresAt = Date.now() + 15 * 60 * 1000; // 15 minutes
-    setPasswordResetToken(emailLower, token, expiresAt);
-    res.json({
-        message: "Reset token created. Use it to set a new password.",
-        token,
-        expiresAt,
-    });
+    res.json({ user: user ? { id: user.id, email: user.email } : null });
 });
-// POST /auth/reset-password
-// Resets password via temporary token stored in JSON DB.
-router.post("/auth/reset-password", async (req, res) => {
-    const parsed = ResetPasswordBody.safeParse(req.body);
-    if (!parsed.success) {
-        res.status(400).json({ error: "Invalid token or password (min 6 chars)." });
-        return;
-    }
-    const { token, newPassword } = parsed.data;
+router.post("/forgot-password", async (req, res) => {
     try {
-        const user = findUserByResetToken(token);
-        if (!user) {
-            res.status(400).json({ error: "Invalid or expired token." });
-            return;
+        const parsedEmail = z.string().email().safeParse(String(req.body.email ?? "").toLowerCase().trim());
+        if (!parsedEmail.success)
+            return res.status(400).json({ error: "Enter a valid email address." });
+        const email = parsedEmail.data;
+        const genericMessage = "If this account exists, a 4-digit reset code is ready.";
+        if (!emailService.isConfigured && !emailService.developmentOtpPreviewEnabled) {
+            return res.status(503).json({ error: "Password reset email is not configured on this server. Please contact support." });
         }
-        if (!user.resetTokenExpiresAt || user.resetTokenExpiresAt < Date.now()) {
-            clearPasswordResetToken(user.id);
-            res.status(400).json({ error: "Invalid or expired token." });
-            return;
+        const user = findUserByEmail(email);
+        // Never reveal whether an account exists.
+        if (!user)
+            return res.json({ message: genericMessage });
+        if (user.lockedUntil > Date.now()) {
+            return res.status(423).json({ error: PASSWORD_RESET_LOCK_MESSAGE, lockedUntil: user.lockedUntil });
         }
-        const passwordHash = await bcrypt.hash(newPassword, 12);
-        updateUserPassword(user.id, passwordHash);
-        clearPasswordResetToken(user.id);
-        res.json({ message: "Password updated successfully. You can now sign in." });
-    }
-    catch (err) {
-        console.error("Reset password error:", err);
-        res.status(500).json({ error: "Could not reset password. Please try again." });
-    }
-});
-// POST /auth/logout
-router.post("/auth/logout", (req, res) => {
-    req.session.destroy((err) => {
-        if (err) {
-            res.status(500).json({ error: "Could not log out." });
-            return;
+        const otp = generateOtp();
+        const tokenHash = hashResetCode(otp);
+        if (!setResetToken(email, tokenHash, Date.now() + 15 * 60 * 1000)) {
+            return res.status(500).json({ error: "Could not start the password reset. Please try again." });
         }
-        res.clearCookie("mw.sid", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+        const delivery = await emailService.sendOTPEmail(email, otp);
+        if (!delivery.sent && !delivery.developmentCode) {
+            clearResetToken(email, tokenHash);
+            return res.status(503).json({ error: "We couldn't send the reset code right now. Please try again later." });
+        }
+        res.json({
+            message: delivery.developmentCode
+                ? "Development mode: no email was sent. Use the local reset code shown below."
+                : genericMessage,
+            ...(delivery.developmentCode ? { developmentCode: delivery.developmentCode } : {}),
         });
-        res.json({ message: "Logged out successfully." });
-    });
+    }
+    catch (error) {
+        console.error("[AUTH] Password reset request failed:", error);
+        return res.status(500).json({ error: "Could not start the password reset. Please try again." });
+    }
 });
-// GET /auth/me
-router.get("/auth/me", (req, res) => {
-    if (!req.session.userId) {
-        res.status(401).json({ error: "Not authenticated." });
-        return;
+router.post("/reset-password", async (req, res) => {
+    try {
+        const parsed = z.object({
+            email: z.string().email().toLowerCase().trim(),
+            otp: z.string().regex(/^\d{4}$/),
+            newPassword: z.string().regex(/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{9,}$/),
+        }).safeParse(req.body);
+        if (!parsed.success) {
+            return res.status(400).json({
+                error: "Enter a valid 4-digit code and a password of at least 9 characters with a letter, a number, and a special character.",
+            });
+        }
+        const user = findUserByEmail(parsed.data.email);
+        const tokenHash = hashResetCode(parsed.data.otp);
+        if (user && user.lockedUntil > Date.now()) {
+            return res.status(423).json({ error: PASSWORD_RESET_LOCK_MESSAGE, lockedUntil: user.lockedUntil });
+        }
+        const tokenMatches = user?.resetToken === tokenHash || user?.resetToken === parsed.data.otp;
+        if (!user || !user.resetToken || !tokenMatches || !user.resetTokenExpiresAt || user.resetTokenExpiresAt < Date.now()) {
+            return res.status(400).json({ error: "The 4-digit code is invalid or expired." });
+        }
+        const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
+        const resetResult = updateUserPassword(user.id, passwordHash, user.resetToken);
+        if (!resetResult) {
+            return res.status(500).json({ error: "Password reset failed. Please try again." });
+        }
+        if (resetResult.status === "locked") {
+            return res.status(423).json({ error: PASSWORD_RESET_LOCK_MESSAGE, lockedUntil: resetResult.lockedUntil });
+        }
+        if (resetResult.status === "invalid") {
+            return res.status(400).json({ error: "The 4-digit code is invalid or expired." });
+        }
+        const message = resetResult.lockedUntil > 0
+            ? "Your password was updated, but sign-in and further password resets are locked for 24 hours."
+            : "Password reset successful.";
+        return res.json({
+            message,
+            ...(resetResult.lockedUntil > 0 ? { lockedUntil: resetResult.lockedUntil } : {}),
+        });
     }
-    const user = findUserById(String(req.session.userId));
-    if (!user) {
-        res.status(401).json({ error: "Not authenticated." });
-        return;
+    catch (error) {
+        console.error("[AUTH] Password reset failed:", error);
+        return res.status(500).json({ error: "Password reset failed. Please try again." });
     }
-    res.json({ id: user.id, email: user.email });
+});
+router.post("/logout", (req, res) => {
+    if (!req.session)
+        return res.json({ message: "Already out" });
+    req.session.destroy(() => res.clearCookie("mw.sid").json({ message: "Logged out" }));
 });
 export default router;

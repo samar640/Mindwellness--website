@@ -11,6 +11,12 @@
       "email": "authtest_1777279072313@example.com",
       "passwordHash": "$2b$12$z5rIwvp4W3DBMnyj7y/Mk.aolzg6lTz71xmfWagSqugVyQiTdxH5i",
       "createdAt": 1777279073831
+    },
+    {
+      "id": "55aea54e-2a03-4bce-b746-c08e3d4a69da",
+      "email": "samrattiwari236@gmail.com",
+      "passwordHash": "$2b$12$rw8aXjYO/eRUF7aCAXijGuf4OKuDeru8I9xEnZJy0bnFD2Y9Z1cHW",
+      "createdAt": 1777875733291
     }
   ]
 }

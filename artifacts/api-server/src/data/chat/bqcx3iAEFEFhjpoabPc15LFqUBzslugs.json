@@ -1,0 +1,116 @@
+{
+  "sessionId": "bqcx3iAEFEFhjpoabPc15LFqUBzslugs",
+  "messages": [
+    {
+      "id": "user_1777963147922",
+      "role": "user",
+      "content": "I'm not feeling well",
+      "timestamp": "2026-05-05T06:39:07.922Z"
+    },
+    {
+      "id": "assistant_1777963147951",
+      "role": "assistant",
+      "content": "*Lumi • detailed tone • We’ll stay clear and steady.*\nStructured steps with clear checkpoints.\n\nSupport plan:\nPhysical unease and mood often ride together; both deserve care.\nLikely drivers: workload_overload, sleep_deprivation.\nTry this now:\n1) Stabilize glucose, hydration, and posture before emotionally interpreting the day.\n2) If symptoms are sudden or severe, contact a clinician — emotional chat isn’t medical diagnosis.\n3) Do a 60-second body scan; notice pain vs tension vs fatigue.\nDecision note: Note acute physical symptoms may need a clinician; stabilize basics while addressing emotion.\nThought: \"Take care of your body; it’s the only place you have to live.\" — Jim Rohn\nHydrate, eat gently if you can, and consider medical triage if symptoms are acute.\n\n---\n**Related insight:** Physical discomfort can amplify emotional pain. A gentle body check-in can help: hydrate, eat something small if you can, notice breathing, and consider whether rest or medical attention is needed. Separating ‘I feel sick’ from ‘I am broken’ often lowers shame.\n*(Mind–body stabilization (general wellness) · on-device knowledge)*",
+      "timestamp": "2026-05-05T06:39:07.951Z",
+      "emotionalStates": [
+        "physical_wellbeing",
+        "burnout"
+      ],
+      "rootProblems": [
+        "workload_overload",
+        "sleep_deprivation"
+      ]
+    },
+    {
+      "id": "user_1777963172191",
+      "role": "user",
+      "content": "i am feeling angry",
+      "timestamp": "2026-05-05T06:39:32.191Z"
+    },
+    {
+      "id": "assistant_1777963172197",
+      "role": "assistant",
+      "content": "*Lumi • detailed tone • We’ll stay compassionate and practical.*\nYou’ve touched on multiple themes (physical_wellbeing, burnout); we’ll stabilize one thread first.\n\nSupport plan:\nLet's slow this down and make it workable.\nLikely drivers: general_support.\nTry this now:\n1) Choose one hard thing and one kind thing to do today.\n2) Start with one clear, low-friction next step.\n3) Check sleep, food, movement before major conclusions.\nThought: \"A journey of a thousand miles begins with a single step.\" — Lao Tzu\nOne small honest step is enough for now.",
+      "timestamp": "2026-05-05T06:39:32.197Z",
+      "emotionalStates": [
+        "general_support"
+      ],
+      "rootProblems": [
+        "general_support"
+      ]
+    }
+  ],
+  "emotionalPatterns": {
+    "dominantEmotions": [
+      "physical_wellbeing",
+      "burnout",
+      "general_support"
+    ],
+    "recurringStruggles": [
+      "workload_overload",
+      "sleep_deprivation",
+      "general_support"
+    ],
+    "repeatedPatterns": [],
+    "emotionalLoops": [],
+    "lastEmotionalState": "general_support"
+  },
+  "behaviorMemory": {
+    "triggerKeywords": {
+      "feeling": 2,
+      "well": 1,
+      "angry": 1
+    },
+    "adviceTried": {},
+    "adviceFailed": [],
+    "recentAdviceIds": [],
+    "repeatedConcernCount": {
+      "workload_overload": 1,
+      "sleep_deprivation": 1,
+      "general_support": 1
+    },
+    "domainConfidence": {
+      "sadness": 0,
+      "loneliness": 0,
+      "heartbreak": 0,
+      "anxiety": 0,
+      "overthinking": 0,
+      "self_doubt": 0,
+      "financial_stress": 0,
+      "career_confusion": 0,
+      "new_job_stress": 0,
+      "business_confusion": 0,
+      "sleep_issues": 0,
+      "discipline_issues": 0,
+      "burnout": 1,
+      "general_support": 1,
+      "physical_wellbeing": 1,
+      "existential_distress": 0,
+      "hopelessness_state": 0
+    },
+    "providerQuality": {
+      "local": 1.4,
+      "gpt": 1,
+      "gemini": 1
+    }
+  },
+  "userProfile": {
+    "preferences": {
+      "communicationStyle": "detailed",
+      "focusAreas": []
+    },
+    "goals": {
+      "shortTerm": [],
+      "longTerm": []
+    }
+  },
+  "conversationStats": {
+    "totalMessages": 2,
+    "commonTopics": {
+      "physical_wellbeing": 1,
+      "burnout": 1,
+      "general_support": 1
+    },
+    "lastInteraction": "2026-05-05T06:39:32.197Z"
+  }
+}

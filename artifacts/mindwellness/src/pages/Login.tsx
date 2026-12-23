@@ -14,6 +14,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
+  const [passwordWasReset] = useState(() => new URLSearchParams(window.location.search).get("passwordReset") === "1");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [, setLocation] = useLocation();
   const { login, user, isLoading, lastLoginEmail } = useAuth();
@@ -74,6 +75,12 @@ export default function Login() {
           <h1 className="text-3xl font-display font-medium text-foreground mb-1.5">Welcome Back</h1>
           <p className="text-muted-foreground text-sm">Sign in to continue your wellness journey</p>
         </div>
+
+        {passwordWasReset && (
+          <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+            Your password was reset. Sign in with the new password you just created; your old password no longer works.
+          </div>
+        )}
 
         {error && (
           <motion.div

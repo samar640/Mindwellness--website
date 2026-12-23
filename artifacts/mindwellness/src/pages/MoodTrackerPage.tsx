@@ -6,8 +6,11 @@ import { PageShell } from "@/components/layout/PageShell";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { upsertAlert } from "@/lib/alerts";
+import { useGamification } from "@/hooks/use-gamification";
 
 const STORAGE_KEY = "mw_mood_logs";
+const MOOD_DAILY_COUNT_KEY = "mw_mood_daily_count";
 
 type MoodLog = {
   date: string;       // YYYY-MM-DD
@@ -44,12 +47,24 @@ const saveLogs = (logs: MoodLog[]) => {
   } catch {}
 };
 
+const bumpMoodDailyCount = (date: string) => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MOOD_DAILY_COUNT_KEY) || "{}");
+    raw[date] = Number(raw[date] || 0) + 1;
+    localStorage.setItem(MOOD_DAILY_COUNT_KEY, JSON.stringify(raw));
+    return Number(raw[date] || 1);
+  } catch {
+    return 1;
+  }
+};
+
 export default function MoodTrackerPage() {
   const [logs, setLogs] = useState<MoodLog[]>([]);
   const [score, setScore] = useState<1 | 2 | 3 | 4 | 5 | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [justSaved, setJustSaved] = useState(false);
+  const { award } = useGamification();
 
   useEffect(() => { setLogs(loadLogs()); }, []);
 
@@ -73,6 +88,20 @@ export default function MoodTrackerPage() {
     const next = [...logs.filter((l) => l.date !== entry.date), entry].sort((a, b) => a.date.localeCompare(b.date));
     setLogs(next);
     saveLogs(next);
+    const dailyCount = bumpMoodDailyCount(entry.date);
+    void award("mood_check_complete", { eventKey: `mood-${entry.date}-${dailyCount}` });
+    void award("daily_challenge_progress", { moodLogs: Math.min(dailyCount, 3) });
+    void upsertAlert({
+      entryKey: `mood-checkin-${entry.date}`,
+      source: "mood",
+      title: "Mood check-in saved",
+      detail: `${MOODS.find((m) => m.score === score)?.label || `${score}/5`} mood${entry.note ? " with reflection note" : ""}`,
+      route: "/wellness",
+      entryDate: entry.date,
+      choice: MOODS.find((m) => m.score === score)?.label || "",
+      reflection: entry.note,
+      payload: { score, tags: entry.tags, note: entry.note },
+    });
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 2200);
   };

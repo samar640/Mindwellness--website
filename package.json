@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "clean-start": "powershell -Command \"$ports = @(5002, 5173); foreach ($port in $ports) { $line = netstat -ano | findstr \\\":$port\\\"; if ($line) { $parts = $line -split '\\\\s+'; $pIdToKill = $parts[-1]; Write-Host \\\"Killing process $pIdToKill on port $port\\\"; taskkill /PID $pIdToKill /F; } else { Write-Host \\\"No process on port $port\\\" } }; pnpm dev\"",
-    "dev": "powershell -Command \"& '.\\kill-ports.ps1'; npx concurrently -n API,WEB -c green,cyan \\\"pnpm -C artifacts/api-server dev\\\" \\\"pnpm -C artifacts/mindwellness dev\\\"\"",
+    "dev": "powershell -Command \"& '.\\kill-ports.ps1'; npx concurrently --kill-others -n API,WEB -c green,cyan \\\"pnpm -C artifacts/api-server dev\\\" \\\"pnpm -C artifacts/mindwellness dev\\\"\"",
+    "repair": "pnpm install && pnpm -r exec rm -rf node_modules && pnpm install",
     "dev:api": "pnpm -C artifacts/api-server dev",
     "dev:web": "pnpm -C artifacts/mindwellness dev",
+    "db:ping": "pnpm -C artifacts/api-server db:ping",
     "build:web": "pnpm --filter @workspace/mindwellness build",
     "build:api": "pnpm --filter @mindful-space/api-server build",
     "start:api": "pnpm --filter @mindful-space/api-server start"
@@ -15,7 +17,9 @@
     "concurrently": "^9.2.1"
   },
   "dependencies": {
+    "dotenv": "^16.6.1",
     "microbundle": "^0.15.1",
+    "mongoose": "^9.6.1",
     "npm-run-all": "^4.1.5"
   }
 }
